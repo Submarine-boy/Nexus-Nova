@@ -61,3 +61,19 @@
 The campaign has been expanded into a five-chapter narrative arc: **The Awakening**, **Whispers of the Withered**, **The Forgotten Truth**, **The Hollow Crown**, and **The Last Nexus**. The expanded story introduces the First Concord, the Nexus, the Hollow's true origin, the Pale Regent, and recurring allies Mara, Tovan, Sera and Kael. It also defines optional character questlines and three consequential ending paths. See [MAIN_STORYLINE.md](./MAIN_STORYLINE.md) for the full narrative bible.
 
 This is a narrative design milestone, not a claim that all five chapters are playable. The current implementation remains the Ashen Hollow / Withered Wilds prototype. Next, implement Chapter II's scout rescue, branching paths, Cairn memory, Ashen Guardian encounter and transition into the Sunken Archives.
+
+
+## Chapter II implementation update
+
+The Withered Wilds now has a larger playable chapter slice:
+
+- A missing-scout encounter with Tovan Reed and a story-state rescue.
+- A main road with northern and southern forest branches.
+- An optional First Concord inscription that rewards exploration with additional lore.
+- Two Hollowed encounters that pursue the player and can be defeated with directional melee attacks.
+- The Whispering Cairn is gated behind the scout rescue and reveals a memory about the original purpose of the Nexus.
+- The Ashen Guardian is a multi-hit elite encounter that unlocks the eastern entrance to the Sunken Archives.
+- Chapter II progress (scout rescued, Cairn awakened, Guardian defeated and inscription discovered) is persisted in browser localStorage under a separate story key.
+- Mobile controls include movement, attack and interaction.
+
+The Sunken Archives entrance currently presents a story transition message; Chapter III is not yet playable. Chapter II uses temporary prototype graphics and still needs browser playtesting and balance work.
