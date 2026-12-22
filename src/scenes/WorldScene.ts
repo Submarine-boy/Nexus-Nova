@@ -124,7 +124,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private createTouchControls(): void {
-    const controls = this.add.container(0, 0).setDepth(150);
+    const controls = this.add.container(0, 0).setDepth(150).setScrollFactor(0);
     this.touchControls = controls;
 
     const addButton = (
