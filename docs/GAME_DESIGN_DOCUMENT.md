@@ -241,3 +241,7 @@ Quest, item, enemy and dialogue content should be data-driven where practical.
 ## 17. Scope protection
 
 Do not add multiplayer, procedural open-world generation, large crafting systems or online economies before the single-player campaign foundation is playable. Protect the central story and the quality of the core movement, exploration and combat loop.
+
+## 18. Expanded narrative bible
+
+The full five-chapter campaign, central mystery, character arcs, major revelations, optional questlines, ending conditions and narrative implementation rules are maintained in [MAIN_STORYLINE.md](./MAIN_STORYLINE.md). This document is the source of truth for story expansion. The main campaign remains one continuous arc; optional content must not replace or obscure its progression.
