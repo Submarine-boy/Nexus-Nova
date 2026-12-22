@@ -5,38 +5,30 @@ export class QuestSystem {
   private targetDefeated = false;
 
   start(): void {
-    if (this.status === 'not-started') {
-      this.status = 'active';
-    }
+    if (this.status === 'not-started') this.status = 'active';
   }
 
   recordTargetDefeated(): void {
-    if (this.status === 'active') {
-      this.targetDefeated = true;
-    }
+    if (this.status === 'active') this.targetDefeated = true;
   }
 
   complete(): void {
-    if (this.status === 'active' && this.targetDefeated) {
-      this.status = 'complete';
-    }
+    if (this.status === 'active' && this.targetDefeated) this.status = 'complete';
   }
 
-  isStarted(): boolean {
-    return this.status !== 'not-started';
+  restore(status: QuestStatus, targetDefeated: boolean): boolean {
+    if (!['not-started', 'active', 'complete'].includes(status) ||
+      (status === 'not-started' && targetDefeated) ||
+      (status === 'complete' && !targetDefeated)) return false;
+    this.status = status;
+    this.targetDefeated = targetDefeated;
+    return true;
   }
 
-  isComplete(): boolean {
-    return this.status === 'complete';
-  }
-
-  hasDefeatedTarget(): boolean {
-    return this.targetDefeated;
-  }
-
-  getStatus(): QuestStatus {
-    return this.status;
-  }
+  isStarted(): boolean { return this.status !== 'not-started'; }
+  isComplete(): boolean { return this.status === 'complete'; }
+  hasDefeatedTarget(): boolean { return this.targetDefeated; }
+  getStatus(): QuestStatus { return this.status; }
 
   getObjective(): string {
     if (this.status === 'not-started') return 'Find Elder Mara';
