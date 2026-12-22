@@ -26,6 +26,8 @@ export class WorldScene extends Phaser.Scene {
   private dialogueOpen = false;
   private dialogueObjects: Phaser.GameObjects.GameObject[] = [];
   private dialogueCloseHandler?: () => void;
+  private touchControls?: Phaser.GameObjects.Container;
+  private touchDirections = { up: false, down: false, left: false, right: false };
   private readonly moveSpeed = 145;
 
   constructor() {
@@ -118,6 +120,53 @@ export class WorldScene extends Phaser.Scene {
       padding: { x: 8, y: 6 },
     }).setOrigin(0, 1).setScrollFactor(0).setDepth(100);
     this.updateHealthDisplay();
+    this.createTouchControls();
+  }
+
+  private createTouchControls(): void {
+    const controls = this.add.container(0, 0).setDepth(150);
+    this.touchControls = controls;
+
+    const addButton = (
+      x: number,
+      y: number,
+      label: string,
+      onDown: () => void,
+      onUp: () => void = () => undefined,
+    ): void => {
+      const background = this.add.rectangle(x, y, 84, 84, 0x241b25, 0.78)
+        .setStrokeStyle(2, 0x9a7880, 0.8);
+      const text = this.add.text(x, y, label, {
+        fontFamily: 'monospace',
+        fontSize: '28px',
+        color: '#f0e4d4',
+      }).setOrigin(0.5);
+      const hitArea = this.add.zone(x, y, 84, 84).setInteractive();
+      hitArea.on('pointerdown', onDown);
+      hitArea.on('pointerup', onUp);
+      hitArea.on('pointerout', onUp);
+      controls.add([background, text, hitArea]);
+    };
+
+    const baseY = GAME_HEIGHT - 100;
+    addButton(105, baseY - 54, '▲', () => { this.touchDirections.up = true; }, () => { this.touchDirections.up = false; });
+    addButton(105, baseY + 54, '▼', () => { this.touchDirections.down = true; }, () => { this.touchDirections.down = false; });
+    addButton(51, baseY, '◀', () => { this.touchDirections.left = true; }, () => { this.touchDirections.left = false; });
+    addButton(159, baseY, '▶', () => { this.touchDirections.right = true; }, () => { this.touchDirections.right = false; });
+    addButton(GAME_WIDTH - 205, baseY, 'J', () => this.attack());
+    addButton(GAME_WIDTH - 115, baseY, 'D', () => this.dodge());
+    addButton(GAME_WIDTH - 45, baseY - 94, 'E', () => this.interact());
+
+    controls.setVisible(this.scale.displaySize.width < 720);
+    this.scale.on('resize', () => {
+      controls.setVisible(this.scale.displaySize.width < 720);
+    });
+    this.input.on('pointerup', () => {
+      this.touchDirections = { up: false, down: false, left: false, right: false };
+    });
+    this.input.on('gameout', () => {
+      this.touchDirections = { up: false, down: false, left: false, right: false };
+    });
   }
 
   private configureCamera(): void {
@@ -143,10 +192,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private updateMovement(): void {
-    const left = this.cursors.left.isDown || this.keys.A.isDown;
-    const right = this.cursors.right.isDown || this.keys.D.isDown;
-    const up = this.cursors.up.isDown || this.keys.W.isDown;
-    const down = this.cursors.down.isDown || this.keys.S.isDown;
+    const left = this.cursors.left.isDown || this.keys.A.isDown || this.touchDirections.left;
+    const right = this.cursors.right.isDown || this.keys.D.isDown || this.touchDirections.right;
+    const up = this.cursors.up.isDown || this.keys.W.isDown || this.touchDirections.up;
+    const down = this.cursors.down.isDown || this.keys.S.isDown || this.touchDirections.down;
 
     const direction = new Phaser.Math.Vector2(
       Number(right) - Number(left),
