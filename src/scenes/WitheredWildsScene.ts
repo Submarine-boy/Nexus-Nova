@@ -32,6 +32,9 @@ interface WildsProgress {
   guardianPrepStarted: boolean;
   saltsFound: number[];
   wardsRestored: number[];
+  saltDraughtReady: boolean;
+  wardsQuestStarted: boolean;
+  guardianReady: boolean;
 }
 
 const EMPTY_PROGRESS: WildsProgress = {
@@ -51,6 +54,9 @@ const EMPTY_PROGRESS: WildsProgress = {
   guardianPrepStarted: false,
   saltsFound: [],
   wardsRestored: [],
+  saltDraughtReady: false,
+  wardsQuestStarted: false,
+  guardianReady: false,
 };
 
 export class WitheredWildsScene extends Phaser.Scene {
@@ -250,26 +256,8 @@ export class WitheredWildsScene extends Phaser.Scene {
     const distance = (point: Phaser.Math.Vector2): number =>
       Phaser.Math.Distance.Between(this.player.x, this.player.y, point.x, point.y);
     const near = (point: Phaser.Math.Vector2, radius = 76): boolean => distance(point) < radius;
-    const saltIndex = this.SALT_SPOTS.findIndex((point, index) => distance(point) < 55 && this.progress.guardianPrepStarted && !this.progress.saltsFound.includes(index));
-    if (saltIndex >= 0) {
-      this.progress.saltsFound.push(saltIndex);
-      this.saltMarkers[saltIndex]?.setVisible(false);
-      this.saveProgress();
-      this.refreshObjective();
-      this.showMessage(`Ember-salt gathered: ${this.progress.saltsFound.length}/2`);
-      return;
-    }
-
-    const wardIndex = this.WARD_SPOTS.findIndex((point, index) => distance(point) < 60 && this.progress.wardsQuestStarted && !this.progress.wardsRestored.includes(index));
-    if (wardIndex >= 0) {
-      this.progress.wardsRestored.push(wardIndex);
-      this.wardMarkers[wardIndex]?.setVisible(false);
-      this.saveProgress();
-      this.refreshObjective();
-      this.showMessage(`Warding sigil restored: ${this.progress.wardsRestored.length}/3`);
-      return;
-    }
-
+    const saltIndex = this.SALT_SPOTS.findIndex((point, index) => near(point, 55) && this.progress.guardianPrepStarted && !this.progress.saltsFound.includes(index));
+    const wardIndex = this.WARD_SPOTS.findIndex((point, index) => near(point, 60) && this.progress.wardsQuestStarted && !this.progress.wardsRestored.includes(index));
     const herbIndex = HERB_SPOTS.findIndex((point, index) =>
       near(point, 58) && !this.progress.herbsFound.includes(index));
     const shrineIndex = SHRINE_SPOTS.findIndex((point, index) =>
@@ -283,6 +271,8 @@ export class WitheredWildsScene extends Phaser.Scene {
     else if (this.progress.herbQuestAccepted && herbIndex >= 0) this.prompt.setText('E  /  GATHER MOONMOSS');
     else if (this.progress.bellQuestAccepted && !this.progress.bellFound && near(BELL_SPOT, 60)) this.prompt.setText('E  /  PICK UP THE LOST WAYBELL');
     else if (this.progress.shrineQuestAccepted && shrineIndex >= 0) this.prompt.setText('E  /  LIGHT THE WAYSHRINE');
+    else if (saltIndex >= 0) this.prompt.setText('E  /  GATHER EMBER-SALT');
+    else if (wardIndex >= 0) this.prompt.setText('E  /  RESTORE WARDING SIGIL');
     else if (near(CAIRN, 82)) this.prompt.setText('E  /  EXAMINE THE WHISPERING CAIRN');
     else if (this.progress.guardianPrepStarted && !this.guardianPreparationComplete() && this.SALT_SPOTS.some((point, index) => near(point, 55) && !this.progress.saltsFound.includes(index))) this.prompt.setText('E  /  GATHER ASHEN SALT');
     else if (this.progress.guardianPrepStarted && !this.guardianPreparationComplete() && this.WARD_SPOTS.some((point, index) => near(point, 60) && !this.progress.wardsRestored.includes(index))) this.prompt.setText('E  /  RESTORE WARDING SIGIL');
@@ -389,6 +379,26 @@ export class WitheredWildsScene extends Phaser.Scene {
       this.scoutMarker = undefined;
       this.saveProgress();
       this.refreshObjective();
+      return;
+    }
+
+    const saltIndex = this.SALT_SPOTS.findIndex((point, index) => distance(point) < 55 && this.progress.guardianPrepStarted && !this.progress.saltsFound.includes(index));
+    if (saltIndex >= 0) {
+      this.progress.saltsFound.push(saltIndex);
+      this.saltMarkers[saltIndex]?.setVisible(false);
+      this.saveProgress();
+      this.refreshObjective();
+      this.showMessage(`Ember-salt gathered: ${this.progress.saltsFound.length}/2`);
+      return;
+    }
+
+    const wardIndex = this.WARD_SPOTS.findIndex((point, index) => distance(point) < 60 && this.progress.wardsQuestStarted && !this.progress.wardsRestored.includes(index));
+    if (wardIndex >= 0) {
+      this.progress.wardsRestored.push(wardIndex);
+      this.wardMarkers[wardIndex]?.setVisible(false);
+      this.saveProgress();
+      this.refreshObjective();
+      this.showMessage(`Warding sigil restored: ${this.progress.wardsRestored.length}/3`);
       return;
     }
 
