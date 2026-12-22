@@ -87,4 +87,6 @@ export const STARTER_ITEMS: Record<string, ItemDefinition> = {
   ash_fragment: { id: 'ash_fragment', name: 'Ash Fragment', description: 'A cold remnant left by the Hollowed.', category: 'material', maxStack: 20 },
   minor_tonic: { id: 'minor_tonic', name: 'Minor Tonic', description: 'A small restorative draught.', category: 'consumable', maxStack: 5 },
   wanderer_blade: { id: 'wanderer_blade', name: 'Wanderer Blade', description: 'A worn blade with a faintly warm hilt.', category: 'equipment', maxStack: 1 },
+  rusted_blade: { id: 'rusted_blade', name: 'Rusted Blade', description: 'A battered weapon with a dependable edge.', category: 'equipment', maxStack: 1 },
+  ash_coat: { id: 'ash_coat', name: 'Ash Coat', description: 'A patched coat that offers modest protection.', category: 'equipment', maxStack: 1 },
 };
