@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
+import { GAME_HEIGHT, GAME_WIDTH } from './GameConstants';
 
-export const GAME_WIDTH = 960;
-export const GAME_HEIGHT = 540;
+export { GAME_HEIGHT, GAME_WIDTH } from './GameConstants';
 
 export const GAME_CONFIG: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
