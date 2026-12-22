@@ -1,7 +1,7 @@
 # Prototype Status
 
-**Milestone:** Ashen Hollow — RPG systems foundation  
-**Status:** Systems and tests committed; CI validation pending
+**Milestone:** Ashen Hollow — playable RPG systems integration  
+**Status:** Inventory, quest rewards and local save/load connected; CI validation pending for this integration
 
 ## Implemented
 
@@ -15,7 +15,12 @@
 - Data-driven inventory with stack limits, capacity, quantity removal and validated restoration.
 - Equipment slots for weapon, armor and accessory, with derived player statistics.
 - XP and level progression with overflow carry-over.
-- Versioned save-data schema with validation and a storage adapter for browser-independent tests.
+- Versioned save-data schema with validation and a storage adapter.
+- In-game inventory panel, opened with **I**, showing items, equipment, level, XP and derived stats.
+- Completion reward for **The Awakening**: Wanderer Blade, Ash Fragment and 75 XP.
+- The Wanderer Blade is equipped automatically and increases attack.
+- Browser localStorage save/load for player position, health, quest state, inventory, equipment and progression.
+- Periodic autosaving and immediate save after the opening quest reward.
 - Unit tests for inventory, equipment, progression and save-data behavior.
 
 ## Current controls
@@ -27,21 +32,22 @@
 | Space | Dodge |
 | E | Interact / continue dialogue |
 | Enter | Continue dialogue |
-| Escape | Close dialogue or return to title |
+| I | Open / close inventory |
+| Escape | Close dialogue, inventory or return to title |
 
 ## Current limitations
 
-- Inventory, equipment, progression and save systems are implemented as independent foundations; they are not yet connected to an in-game inventory screen or the live quest reward flow.
-- Save data is versioned and storage-agnostic, but browser localStorage wiring and automatic save/load are not yet connected to the world scene.
+- The inventory screen is currently a read-only overview; item use, swapping equipment and drag/drop are future work.
+- Save data is local to the current browser and device; there are no accounts or cloud saves.
 - The current slice has one NPC, one enemy encounter and one opening quest.
 - Character and environment graphics are temporary prototype art, not final pixel art.
 - Combat still needs animation states, balancing, and a polished dodge/invulnerability model.
-- Automated CI and production build validation must pass before the milestone is marked validated.
+- The save format is versioned; migration tooling will be needed if the schema changes in a future release.
 
 ## Next implementation targets
 
-1. Connect inventory and equipment to a responsive in-game menu.
-2. Award a story-relevant item and XP when **The Awakening** is completed.
-3. Wire versioned local saves to player position, health, quest, inventory, equipment and progression.
-4. Expand the opening chapter while preserving the main storyline.
-5. Replace temporary graphics with a consistent original pixel-art tileset and sprite sheet.
+1. Add usable consumables and interactive equipment changes.
+2. Add a collectible pickup interaction and make the opening quest reward visible in the world.
+3. Expand Ashen Hollow with story scenes, NPC dialogue and a clear route into the Withered Wilds.
+4. Add a proper pixel-art tileset and character sprite animations.
+5. Validate the browser experience on desktop and mobile.
