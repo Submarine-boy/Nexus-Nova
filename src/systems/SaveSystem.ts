@@ -9,7 +9,7 @@ export interface GameSave {
   version: typeof SAVE_VERSION;
   savedAt: number;
   player: { x: number; y: number; health: number };
-  quest: { status: 'not-started' | 'active' | 'complete'; targetDefeated: boolean };
+  quest: { status: 'not-started' | 'active' | 'complete'; targetDefeated: boolean; rewardClaimed: boolean };
   inventory: InventoryStack[];
   equipment: EquipmentDefinition[];
   progression: ProgressionState;
@@ -27,12 +27,13 @@ export function isValidSave(value: unknown): value is GameSave {
     !save.player || !Number.isFinite(save.player.x) || !Number.isFinite(save.player.y) ||
     !Number.isInteger(save.player.health) || save.player.health < 0 ||
     !save.quest || !['not-started', 'active', 'complete'].includes(save.quest.status) ||
-    typeof save.quest.targetDefeated !== 'boolean' ||
+    typeof save.quest.targetDefeated !== 'boolean' || typeof save.quest.rewardClaimed !== 'boolean' ||
+    (save.quest.status === 'complete' && !save.quest.targetDefeated) ||
     !Array.isArray(save.inventory) || !Array.isArray(save.equipment) || !save.progression) return false;
   const p = save.progression;
   return Number.isInteger(p.level) && p.level >= 1 &&
     Number.isInteger(p.experience) && p.experience >= 0 &&
-    Number.isInteger(p.totalExperience) && p.totalExperience >= 0;
+    Number.isInteger(p.totalExperience) && p.totalExperience >= p.experience;
 }
 
 export class SaveSystem {
