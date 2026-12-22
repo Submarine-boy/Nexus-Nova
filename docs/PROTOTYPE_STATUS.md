@@ -1,23 +1,22 @@
 # Prototype Status
 
-**Milestone:** Ashen Hollow — first playable slice  
-**Status:** Implemented in source; CI validation pending
+**Milestone:** Ashen Hollow — RPG systems foundation  
+**Status:** Systems and tests committed; CI validation pending
 
 ## Implemented
 
 - Phaser 3 + TypeScript + Vite browser project.
-- Dark-fantasy title screen and transition into the world.
-- Top-down player movement with WASD and arrow keys.
-- Responsive on-screen directional and action controls on narrow/touch-sized browser viewports.
-- Camera follow and world boundaries.
-- Static building and boundary collision.
-- Elder Mara NPC and contextual interaction.
-- Opening main quest: speak to Elder Mara, defeat the Hollowed, return to Elder Mara.
-- Basic directional melee attack with a cooldown.
-- Hollowed enemy that detects and pursues the player nearby.
-- Player health, enemy health and knockback feedback.
-- Dialogue panel that can be dismissed with E, Enter, Escape or pointer input.
-- Quest progression unit tests and game-dimension tests.
+- Dark-fantasy title screen and transition into Ashen Hollow.
+- Top-down movement, camera follow, world boundaries and obstacle collision.
+- Responsive touch controls for narrow browser viewports.
+- Elder Mara, the Hollowed encounter and the opening main quest, **The Awakening**.
+- Directional melee combat, enemy pursuit, player/enemy health and knockback.
+- Dialogue interactions and quest progression.
+- Data-driven inventory with stack limits, capacity, quantity removal and validated restoration.
+- Equipment slots for weapon, armor and accessory, with derived player statistics.
+- XP and level progression with overflow carry-over.
+- Versioned save-data schema with validation and a storage adapter for browser-independent tests.
+- Unit tests for inventory, equipment, progression and save-data behavior.
 
 ## Current controls
 
@@ -30,18 +29,19 @@
 | Enter | Continue dialogue |
 | Escape | Close dialogue or return to title |
 
-## Known limitations
+## Current limitations
 
-- Character and environment visuals are temporary generated prototype graphics, not final commissioned pixel art.
-- The current playable slice contains one NPC, one enemy encounter and one opening quest.
-- Dodge is a basic movement burst; stamina, invulnerability frames and polished combat animation are not implemented yet.
-- Inventory, full save/load, audio, additional regions and the remaining main-story chapters are not implemented yet.
-- The production build and automated test workflow must pass before this milestone is marked validated.
+- Inventory, equipment, progression and save systems are implemented as independent foundations; they are not yet connected to an in-game inventory screen or the live quest reward flow.
+- Save data is versioned and storage-agnostic, but browser localStorage wiring and automatic save/load are not yet connected to the world scene.
+- The current slice has one NPC, one enemy encounter and one opening quest.
+- Character and environment graphics are temporary prototype art, not final pixel art.
+- Combat still needs animation states, balancing, and a polished dodge/invulnerability model.
+- Automated CI and production build validation must pass before the milestone is marked validated.
 
 ## Next implementation targets
 
-1. Add responsive touch controls for mobile browsers.
-2. Add proper player/enemy animation states and combat feedback.
-3. Add a second NPC and expand the opening quest into a short chapter sequence.
-4. Add a local save slot for quest state and player position.
-5. Replace placeholder shapes with a consistent original pixel-art tileset and sprite sheet.
+1. Connect inventory and equipment to a responsive in-game menu.
+2. Award a story-relevant item and XP when **The Awakening** is completed.
+3. Wire versioned local saves to player position, health, quest, inventory, equipment and progression.
+4. Expand the opening chapter while preserving the main storyline.
+5. Replace temporary graphics with a consistent original pixel-art tileset and sprite sheet.
