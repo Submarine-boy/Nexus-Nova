@@ -241,8 +241,11 @@ export class WitheredWildsScene extends Phaser.Scene {
       }
       if (distance < 38 && this.time.now >= this.nextEnemyStrikeAt) {
         this.nextEnemyStrikeAt = this.time.now + 1150;
-        this.playerHealth = Math.max(0, this.playerHealth - (isGuardian ? 2 : 1));
-        this.showMessage(`The Hollow strikes. Vitality: ${this.playerHealth}/5`);
+        const incomingDamage = isGuardian && this.progress.saltDraughtReady ? 1 : isGuardian ? 2 : 1;
+        this.playerHealth = Math.max(0, this.playerHealth - incomingDamage);
+        this.showMessage(isGuardian && this.progress.saltDraughtReady
+          ? `The protective draught softens the Guardian's ash. Vitality: ${this.playerHealth}/5`
+          : `The Hollow strikes. Vitality: ${this.playerHealth}/5`);
         if (this.playerHealth <= 0) {
           this.playerHealth = 5;
           this.player.setPosition(110, 450);
