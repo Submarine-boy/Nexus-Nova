@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../core/GameConfig';
 import { QuestSystem } from '../systems/QuestSystem';
+import { InventorySystem, STARTER_ITEMS } from '../systems/InventorySystem';
+import { EquipmentSystem, BASE_PLAYER_STATS, type EquipmentDefinition } from '../systems/EquipmentSystem';
+import { ProgressionSystem } from '../systems/ProgressionSystem';
+import { SaveSystem, type GameSave } from '../systems/SaveSystem';
 
 const WORLD_WIDTH = 1600;
 const WORLD_HEIGHT = 1000;
@@ -12,11 +16,19 @@ export class WorldScene extends Phaser.Scene {
   private enemy!: Phaser.Physics.Arcade.Sprite;
   private obstacles!: Phaser.Physics.Arcade.StaticGroup;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'E' | 'J' | 'SPACE', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'E' | 'J' | 'I' | 'SPACE', Phaser.Input.Keyboard.Key>;
   private statusText!: Phaser.GameObjects.Text;
   private objectiveText!: Phaser.GameObjects.Text;
   private promptText!: Phaser.GameObjects.Text;
   private quest = new QuestSystem();
+  private inventory = new InventorySystem(STARTER_ITEMS, 20);
+  private equipment = new EquipmentSystem();
+  private progression = new ProgressionSystem();
+  private saveSystem?: SaveSystem;
+  private rewardClaimed = false;
+  private inventoryOpen = false;
+  private inventoryPanel: Phaser.GameObjects.GameObject[] = [];
+  private nextAutosaveAt = 0;
   private facing = new Phaser.Math.Vector2(1, 0);
   private enemyHealth = 3;
   private playerHealth = 5;
@@ -41,18 +53,28 @@ export class WorldScene extends Phaser.Scene {
     this.createInterface();
     this.configureCamera();
     this.configureInput();
+    this.initializePersistence();
+    this.restoreGame();
   }
 
   update(): void {
-    if (this.dialogueOpen) {
+    if (this.dialogueOpen || this.inventoryOpen) {
       this.player.setVelocity(0, 0);
       return;
+    }
+
+    if (this.time.now >= this.nextAutosaveAt) {
+      this.saveGame();
+      this.nextAutosaveAt = this.time.now + 10000;
     }
 
     this.updateMovement();
     this.updateEnemy();
     this.updatePrompts();
 
+    if (Phaser.Input.Keyboard.JustDown(this.keys.I)) {
+      this.toggleInventory();
+    }
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
       this.interact();
     }
@@ -179,7 +201,7 @@ export class WorldScene extends Phaser.Scene {
       throw new Error('Keyboard input is unavailable.');
     }
     this.cursors = keyboard.createCursorKeys();
-    this.keys = keyboard.addKeys('W,A,S,D,E,J,SPACE') as typeof this.keys;
+    this.keys = keyboard.addKeys('W,A,S,D,E,J,I,SPACE') as typeof this.keys;
     keyboard.on('keydown-ESC', () => {
       if (this.dialogueOpen) {
         this.closeDialogue();
@@ -261,7 +283,7 @@ export class WorldScene extends Phaser.Scene {
     } else if (enemyNearby) {
       this.promptText.setText('J  /  ATTACK THE HOLLOWED');
     } else {
-      this.promptText.setText('WASD / ARROWS MOVE   •   J ATTACK   •   SPACE DODGE   •   E INTERACT');
+      this.promptText.setText('WASD MOVE  •  J ATTACK  •  SPACE DODGE  •  E INTERACT  •  I INVENTORY');
     }
   }
 
@@ -288,7 +310,9 @@ export class WorldScene extends Phaser.Scene {
 
     if (this.quest.hasDefeatedTarget()) {
       this.quest.complete();
+      this.claimQuestReward();
       this.objectiveText.setText('MAIN QUEST COMPLETE  /  The Awakening');
+      this.saveGame();
       this.showDialogue('ELDER MARA', 'The road is quiet again. You carry something the Hollow recognizes. There are answers beyond these walls, Wanderer. Answers buried beneath the ash.');
       return;
     }
@@ -381,6 +405,114 @@ export class WorldScene extends Phaser.Scene {
     this.dialogueObjects.forEach((object) => object.destroy());
     this.dialogueObjects = [];
     this.dialogueCloseHandler = undefined;
+  }
+
+
+  private initializePersistence(): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        this.saveSystem = new SaveSystem(window.localStorage);
+      }
+    } catch {
+      this.statusText.setText('Local saves are unavailable in this browser session.');
+    }
+  }
+
+  private restoreGame(): void {
+    const save = this.saveSystem?.load();
+    if (!save) return;
+
+    this.player.setPosition(
+      Phaser.Math.Clamp(save.player.x, 60, WORLD_WIDTH - 60),
+      Phaser.Math.Clamp(save.player.y, 60, WORLD_HEIGHT - 60),
+    );
+    this.playerHealth = Math.max(0, Math.min(save.player.health, this.getPlayerStats().maxHealth));
+    this.inventory.restore(save.inventory);
+    this.equipment.restore(save.equipment);
+    this.progression.restore(save.progression);
+    this.quest.restore(save.quest.status, save.quest.targetDefeated);
+    this.rewardClaimed = save.quest.rewardClaimed;
+
+    if (save.quest.targetDefeated) {
+      this.enemyAlive = false;
+      this.enemy.disableBody(true, true);
+    }
+    this.objectiveText.setText(`MAIN QUEST  /  ${this.quest.getObjective()}`);
+    this.updateHealthDisplay();
+  }
+
+  private saveGame(): void {
+    if (!this.saveSystem) return;
+    const data: Omit<GameSave, 'version' | 'savedAt'> = {
+      player: { x: this.player.x, y: this.player.y, health: this.playerHealth },
+      quest: {
+        status: this.quest.getStatus(),
+        targetDefeated: this.quest.hasDefeatedTarget(),
+        rewardClaimed: this.rewardClaimed,
+      },
+      inventory: this.inventory.getStacks(),
+      equipment: Object.values(this.equipment.getEquipped()).filter(
+        (item): item is EquipmentDefinition => Boolean(item),
+      ),
+      progression: this.progression.getState(),
+    };
+    this.saveSystem.save(data);
+  }
+
+  private claimQuestReward(): void {
+    if (this.rewardClaimed) return;
+    this.rewardClaimed = true;
+    this.inventory.add('ash_fragment', 1);
+    this.inventory.add('wanderer_blade', 1);
+    this.equipment.equip({
+      id: 'wanderer_blade',
+      name: 'Wanderer Blade',
+      slot: 'weapon',
+      bonuses: { attack: 1 },
+    });
+    const levels = this.progression.awardExperience(75);
+    this.statusText.setText(
+      levels > 0
+        ? 'Quest reward: Wanderer Blade, Ash Fragment and 75 XP. You gained a level!'
+        : 'Quest reward: Wanderer Blade, Ash Fragment and 75 XP.',
+    );
+    this.updateHealthDisplay();
+  }
+
+  private toggleInventory(): void {
+    if (this.inventoryOpen) {
+      this.inventoryPanel.forEach((object) => object.destroy());
+      this.inventoryPanel = [];
+      this.inventoryOpen = false;
+      return;
+    }
+
+    this.inventoryOpen = true;
+    const panel = this.add.rectangle(
+      GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH - 100, GAME_HEIGHT - 100,
+      0x111018, 0.97,
+    ).setScrollFactor(0).setDepth(250).setStrokeStyle(2, 0x80616b);
+    const stats = this.getPlayerStats();
+    const stacks = this.inventory.getStacks();
+    const itemLines = stacks.length
+      ? stacks.map((stack) => {
+          const item = STARTER_ITEMS[stack.itemId];
+          return `• ${item?.name ?? stack.itemId}  × ${stack.quantity}`;
+        }).join('\\n')
+      : 'Your pack is empty.';
+    const equipped = this.equipment.getEquipped();
+    const weapon = equipped.weapon?.name ?? 'None';
+    const armor = equipped.armor?.name ?? 'None';
+    const accessory = equipped.accessory?.name ?? 'None';
+    const content = this.add.text(78, 82,
+      `WANDERER'S PACK\\n\\nINVENTORY  (${stacks.length}/${this.inventory.capacity} slots)\\n${itemLines}\\n\\nEQUIPMENT\\nWeapon: ${weapon}\\nArmor: ${armor}\\nAccessory: ${accessory}\\n\\nCHARACTER\\nLevel: ${this.progression.getState().level}\\nXP: ${this.progression.getState().experience}/${ProgressionSystem.experienceToNextLevel(this.progression.getState().level)}\\nHealth: ${this.playerHealth}/${stats.maxHealth}\\nAttack: ${stats.attack}   Defense: ${stats.defense}\\n\\nPress I or ESC to close`,
+      { fontFamily: 'monospace', fontSize: '13px', color: '#e4d6c4', lineSpacing: 5 },
+    ).setScrollFactor(0).setDepth(251);
+    this.inventoryPanel = [panel, content];
+  }
+
+  private getPlayerStats() {
+    return this.equipment.getStats(BASE_PLAYER_STATS);
   }
 
   private updateHealthDisplay(): void {
