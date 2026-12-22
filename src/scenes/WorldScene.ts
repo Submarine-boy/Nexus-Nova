@@ -26,7 +26,6 @@ export class WorldScene extends Phaser.Scene {
   private dialogueOpen = false;
   private dialogueObjects: Phaser.GameObjects.GameObject[] = [];
   private dialogueCloseHandler?: () => void;
-  private touchControls?: Phaser.GameObjects.Container;
   private touchDirections = { up: false, down: false, left: false, right: false };
   private readonly moveSpeed = 145;
 
@@ -125,7 +124,6 @@ export class WorldScene extends Phaser.Scene {
 
   private createTouchControls(): void {
     const controls = this.add.container(0, 0).setDepth(150).setScrollFactor(0);
-    this.touchControls = controls;
 
     const addButton = (
       x: number,
