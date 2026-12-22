@@ -8,6 +8,7 @@
 - Phaser 3 + TypeScript + Vite browser project.
 - Dark-fantasy title screen and transition into the world.
 - Top-down player movement with WASD and arrow keys.
+- Responsive on-screen directional and action controls on narrow/touch-sized browser viewports.
 - Camera follow and world boundaries.
 - Static building and boundary collision.
 - Elder Mara NPC and contextual interaction.
@@ -34,7 +35,7 @@
 - Character and environment visuals are temporary generated prototype graphics, not final commissioned pixel art.
 - The current playable slice contains one NPC, one enemy encounter and one opening quest.
 - Dodge is a basic movement burst; stamina, invulnerability frames and polished combat animation are not implemented yet.
-- Touch controls, inventory, full save/load, audio, additional regions and the remaining main-story chapters are not implemented yet.
+- Inventory, full save/load, audio, additional regions and the remaining main-story chapters are not implemented yet.
 - The production build and automated test workflow must pass before this milestone is marked validated.
 
 ## Next implementation targets
