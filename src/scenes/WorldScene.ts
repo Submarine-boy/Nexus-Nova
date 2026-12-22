@@ -29,6 +29,8 @@ export class WorldScene extends Phaser.Scene {
   private inventoryOpen = false;
   private inventoryPanel: Phaser.GameObjects.GameObject[] = [];
   private nextAutosaveAt = 0;
+  private ashPickup?: Phaser.GameObjects.Container;
+  private gatePosition = new Phaser.Math.Vector2(1490, 430);
   private facing = new Phaser.Math.Vector2(1, 0);
   private enemyHealth = 3;
   private playerHealth = 5;
@@ -284,9 +286,19 @@ export class WorldScene extends Phaser.Scene {
     const enemyNearby = this.enemyAlive && Phaser.Math.Distance.Between(
       this.player.x, this.player.y, this.enemy.x, this.enemy.y,
     ) < 76;
+    const pickupNearby = Boolean(this.ashPickup?.active) && Phaser.Math.Distance.Between(
+      this.player.x, this.player.y, this.enemy.x, this.enemy.y,
+    ) < 72;
+    const gateNearby = Phaser.Math.Distance.Between(
+      this.player.x, this.player.y, this.gatePosition.x, this.gatePosition.y,
+    ) < 90;
 
     if (elderNearby) {
       this.promptText.setText('E  /  SPEAK TO ELDER MARA');
+    } else if (pickupNearby) {
+      this.promptText.setText('E  /  COLLECT ASH FRAGMENT');
+    } else if (gateNearby) {
+      this.promptText.setText('E  /  ENTER THE WITHERED WILDS');
     } else if (enemyNearby) {
       this.promptText.setText('J  /  ATTACK THE HOLLOWED');
     } else {
@@ -295,6 +307,29 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private interact(): void {
+    if (this.ashPickup?.active && Phaser.Math.Distance.Between(
+      this.player.x, this.player.y, this.enemy.x, this.enemy.y,
+    ) < 72) {
+      this.inventory.add('ash_fragment', 1);
+      this.ashPickup.destroy();
+      this.ashPickup = undefined;
+      this.statusText.setText('Ash Fragment collected. Its warmth fades in your hand.');
+      this.saveGame();
+      return;
+    }
+
+    if (Phaser.Math.Distance.Between(
+      this.player.x, this.player.y, this.gatePosition.x, this.gatePosition.y,
+    ) < 90) {
+      if (!this.quest.isComplete()) {
+        this.statusText.setText('The old gate will not yield until the Hollowed threat is ended.');
+        return;
+      }
+      this.saveGame();
+      this.scene.start('WitheredWildsScene');
+      return;
+    }
+
     const distance = Phaser.Math.Distance.Between(
       this.player.x, this.player.y, ELDER_POSITION.x, ELDER_POSITION.y,
     );
@@ -357,7 +392,9 @@ export class WorldScene extends Phaser.Scene {
         this.enemyAlive = false;
         this.enemy.disableBody(true, true);
         this.quest.recordTargetDefeated();
+        this.createAshPickup();
         this.objectiveText.setText('MAIN QUEST  /  Return to Elder Mara');
+        this.saveGame();
         this.statusText.setText('The Hollowed collapses into ash. Return to Elder Mara.');
       }
     } else {
@@ -443,6 +480,7 @@ export class WorldScene extends Phaser.Scene {
     if (save.quest.targetDefeated) {
       this.enemyAlive = false;
       this.enemy.disableBody(true, true);
+      if (this.inventory.count('ash_fragment') === 0) this.createAshPickup();
     }
     this.objectiveText.setText(`MAIN QUEST  /  ${this.quest.getObjective()}`);
     this.updateHealthDisplay();
@@ -469,7 +507,6 @@ export class WorldScene extends Phaser.Scene {
   private claimQuestReward(): void {
     if (this.rewardClaimed) return;
     this.rewardClaimed = true;
-    this.inventory.add('ash_fragment', 1);
     this.inventory.add('wanderer_blade', 1);
     this.equipment.equip({
       id: 'wanderer_blade',
@@ -504,34 +541,95 @@ export class WorldScene extends Phaser.Scene {
 
   private toggleInventory(): void {
     if (this.inventoryOpen) {
-      this.inventoryPanel.forEach((object) => object.destroy());
-      this.inventoryPanel = [];
-      this.inventoryOpen = false;
+      this.closeInventory();
       return;
     }
-
     this.inventoryOpen = true;
+    this.renderInventoryPanel();
+  }
+
+  private closeInventory(): void {
+    this.inventoryPanel.forEach((object) => object.destroy());
+    this.inventoryPanel = [];
+    this.inventoryOpen = false;
+  }
+
+  private renderInventoryPanel(): void {
+    this.inventoryPanel.forEach((object) => object.destroy());
+    this.inventoryPanel = [];
     const panel = this.add.rectangle(
       GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH - 100, GAME_HEIGHT - 100,
       0x111018, 0.97,
     ).setScrollFactor(0).setDepth(250).setStrokeStyle(2, 0x80616b);
     const stats = this.getPlayerStats();
     const stacks = this.inventory.getStacks();
-    const itemLines = stacks.length
-      ? stacks.map((stack) => {
-          const item = STARTER_ITEMS[stack.itemId];
-          return `• ${item?.name ?? stack.itemId}  × ${stack.quantity}`;
-        }).join('\\n')
-      : 'Your pack is empty.';
     const equipped = this.equipment.getEquipped();
-    const weapon = equipped.weapon?.name ?? 'None';
-    const armor = equipped.armor?.name ?? 'None';
-    const accessory = equipped.accessory?.name ?? 'None';
-    const content = this.add.text(78, 82,
-      `WANDERER'S PACK\\n\\nINVENTORY  (${stacks.length}/${this.inventory.capacity} slots)\\n${itemLines}\\n\\nEQUIPMENT\\nWeapon: ${weapon}\\nArmor: ${armor}\\nAccessory: ${accessory}\\n\\nCHARACTER\\nLevel: ${this.progression.getState().level}\\nXP: ${this.progression.getState().experience}/${ProgressionSystem.experienceToNextLevel(this.progression.getState().level)}\\nHealth: ${this.playerHealth}/${stats.maxHealth}\\nAttack: ${stats.attack}   Defense: ${stats.defense}\\n\\nPress H to use a Minor Tonic  •  I or ESC to close`,
-      { fontFamily: 'monospace', fontSize: '13px', color: '#e4d6c4', lineSpacing: 5 },
-    ).setScrollFactor(0).setDepth(251);
-    this.inventoryPanel = [panel, content];
+    const state = this.progression.getState();
+    const lines = [
+      "WANDERER'S PACK",
+      `INVENTORY  (${stacks.length}/${this.inventory.capacity} slots)`,
+      ...stacks.map((stack) => {
+        const item = STARTER_ITEMS[stack.itemId];
+        return `${item?.name ?? stack.itemId}  × ${stack.quantity}`;
+      }),
+      '',
+      `WEAPON: ${equipped.weapon?.name ?? 'None'}`,
+      `ARMOR: ${equipped.armor?.name ?? 'None'}`,
+      `ACCESSORY: ${equipped.accessory?.name ?? 'None'}`,
+      '',
+      `LEVEL ${state.level}   XP ${state.experience}/${ProgressionSystem.experienceToNextLevel(state.level)}`,
+      `HEALTH ${this.playerHealth}/${stats.maxHealth}   ATTACK ${stats.attack}   DEFENSE ${stats.defense}`,
+      'Select a weapon or armor in your pack to equip / unequip.',
+      'H uses a Minor Tonic  •  I or ESC closes this panel',
+    ];
+    const content = this.add.text(78, 70, lines.join('\n'), {
+      fontFamily: 'monospace', fontSize: '12px', color: '#e4d6c4', lineSpacing: 4,
+    }).setScrollFactor(0).setDepth(251);
+    this.inventoryPanel.push(panel, content);
+
+    stacks.forEach((stack, index) => {
+      const item = STARTER_ITEMS[stack.itemId];
+      if (!item || item.category !== 'equipment') return;
+      const isEquipped = Object.values(equipped).some((gear) => gear?.id === stack.itemId);
+      const row = this.add.text(500, 112 + index * 23,
+        `${item.name}  [${isEquipped ? 'UNEQUIP' : 'EQUIP'}]`,
+        { fontFamily: 'monospace', fontSize: '11px', color: '#d8b58c', backgroundColor: '#30212b', padding: { x: 6, y: 4 } },
+      ).setScrollFactor(0).setDepth(252).setInteractive({ useHandCursor: true });
+      row.on('pointerdown', () => {
+        const definition = this.getEquipmentDefinition(stack.itemId);
+        if (!definition) return;
+        if (isEquipped) this.equipment.unequip(definition.slot);
+        else this.equipment.equip(definition);
+        this.updateHealthDisplay();
+        this.saveGame();
+        this.renderInventoryPanel();
+      });
+      this.inventoryPanel.push(row);
+    });
+  }
+
+  private getEquipmentDefinition(itemId: string): EquipmentDefinition | undefined {
+    if (itemId === 'rusted_blade') {
+      return { id: itemId, name: 'Rusted Blade', slot: 'weapon', bonuses: { attack: 1 } };
+    }
+    if (itemId === 'wanderer_blade') {
+      return { id: itemId, name: 'Wanderer Blade', slot: 'weapon', bonuses: { attack: 2 } };
+    }
+    if (itemId === 'ash_coat') {
+      return { id: itemId, name: 'Ash Coat', slot: 'armor', bonuses: { defense: 1, maxHealth: 1 } };
+    }
+    return undefined;
+  }
+
+  private createAshPickup(): void {
+    if (this.ashPickup?.active) return;
+    const glow = this.add.circle(0, 0, 15, 0xb87958, 0.25);
+    const shard = this.add.polygon(0, 0, [0, -12, 8, -2, 3, 11, -6, 5, -8, -4], 0xd5a06c)
+      .setStrokeStyle(1, 0xf0d0a0);
+    const label = this.add.text(0, 22, 'ASH FRAGMENT', {
+      fontFamily: 'monospace', fontSize: '8px', color: '#e0c3a2',
+    }).setOrigin(0.5);
+    this.ashPickup = this.add.container(this.enemy.x, this.enemy.y, [glow, shard, label]).setDepth(12);
   }
 
   private getPlayerStats() {
@@ -590,6 +688,12 @@ export class WorldScene extends Phaser.Scene {
     graphics.fillRect(790, 330, 8, 55);
     graphics.fillRect(1110, 610, 8, 45);
 
+    graphics.fillStyle(0x17131a, 1);
+    graphics.fillRect(1460, 365, 58, 130);
+    graphics.fillStyle(0x75505b, 1);
+    graphics.fillRect(1470, 375, 38, 110);
+    graphics.fillStyle(0x211a22, 1);
+    graphics.fillRect(1480, 385, 18, 100);
     graphics.fillStyle(0x5b4a3d, 1);
     graphics.fillCircle(610, 430, 48);
     graphics.fillStyle(0x8d6b4f, 1);
@@ -613,6 +717,10 @@ export class WorldScene extends Phaser.Scene {
       color: '#a99a8c',
       fontStyle: 'italic',
     }).setDepth(4);
+
+    this.add.text(1490, 345, 'WITHERED WILDS', {
+      fontFamily: 'monospace', fontSize: '9px', color: '#c28a8a',
+    }).setOrigin(0.5).setDepth(9);
 
     this.add.text(610, 462, 'ELDER MARA', {
       fontFamily: 'monospace',
