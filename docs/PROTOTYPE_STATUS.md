@@ -19,6 +19,8 @@
 - In-game inventory panel, opened with **I**, showing items, equipment, level, XP and derived stats.
 - Completion reward for **The Awakening**: Wanderer Blade, Ash Fragment and 75 XP.
 - The Wanderer Blade is equipped automatically and increases attack.
+- Two starter Minor Tonics are provided; **H** consumes one to restore 2 vitality, up to the current maximum.
+- The quick-use tonic action is available from keyboard and the mobile touch controls.
 - Browser localStorage save/load for player position, health, quest state, inventory, equipment and progression.
 - Periodic autosaving and immediate save after the opening quest reward.
 - Unit tests for inventory, equipment, progression and save-data behavior.
@@ -29,6 +31,7 @@
 |---|---|
 | WASD / Arrow keys | Move |
 | J | Directional melee attack |
+| H | Use a Minor Tonic (restore 2 vitality) |
 | Space | Dodge |
 | E | Interact / continue dialogue |
 | Enter | Continue dialogue |
@@ -37,7 +40,7 @@
 
 ## Current limitations
 
-- The inventory screen is currently a read-only overview; item use, swapping equipment and drag/drop are future work.
+- The inventory screen is currently a read-only overview; consumables can be used with the H quick-use action, while equipment swapping and drag/drop are future work.
 - Save data is local to the current browser and device; there are no accounts or cloud saves.
 - The current slice has one NPC, one enemy encounter and one opening quest.
 - Character and environment graphics are temporary prototype art, not final pixel art.
