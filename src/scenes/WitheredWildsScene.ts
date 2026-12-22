@@ -115,7 +115,6 @@ export class WitheredWildsScene extends Phaser.Scene {
       this.add.text(TOVAN.x, TOVAN.y + 24, 'TOVAN  /  SCOUT', {
         fontFamily: 'monospace', fontSize: '9px', color: '#d7c6a9',
       }).setOrigin(0.5);
-      this.enemies.push(); // Keep encounter arrays independent from NPC state.
       this.scoutMarker = scout;
     }
 
