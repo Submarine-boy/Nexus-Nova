@@ -260,3 +260,10 @@ These are required main-story objectives, not optional side quests. Once the Whi
 2. **Ilyra — The Three Broken Wards:** after receiving the draught, restore three warding sigils along the eastern path and report back to Ilyra. The restored wards weaken the Guardian's ancient shell and allow the encounter to begin.
 
 The Guardian remains dormant until both questlines are completed. This makes preparation a deliberate story beat: the player learns the danger, gathers what the region can provide, and earns access to the boss fight. Optional Wilds quests remain skippable.
+
+
+### Ashen Guardian encounter design
+
+The Guardian encounter is a two-phase skill check following the mandatory Ember-Salt Remedy and Three Broken Wards preparation sequence. It has six health points. In Phase I it telegraphs a radial ash pulse with a visible warning ring; the player must move beyond its radius before it resolves. At half health, the Guardian enters Phase II and adds a sweeping ash lane, marked by a visible band across the arena. Each warning lasts 0.9 seconds. The second phase reduces the pause between attacks to increase pressure without relying on unclear or unavoidable damage.
+
+The Guardian's defeat releases a memory about the First Light and the Warden's sealed path. The Wanderer receives the **First Light Sigil**, recorded as a persistent story reward, and the eastern arch opens toward the Sunken Archives. The Archives remain the next planned playable region; the current entrance is a transition point rather than a completed Chapter III area.
