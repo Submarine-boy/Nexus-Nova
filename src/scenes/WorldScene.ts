@@ -57,6 +57,10 @@ export class WorldScene extends Phaser.Scene {
     this.configureInput();
     this.initializePersistence();
     this.inventory.add('minor_tonic', 2);
+    this.inventory.add('rusted_blade', 1);
+    this.inventory.add('ash_coat', 1);
+    this.equipment.equip({ id: 'rusted_blade', name: 'Rusted Blade', slot: 'weapon', bonuses: { attack: 1 } });
+    this.equipment.equip({ id: 'ash_coat', name: 'Ash Coat', slot: 'armor', bonuses: { defense: 1, maxHealth: 1 } });
     this.restoreGame();
   }
 
@@ -519,8 +523,8 @@ export class WorldScene extends Phaser.Scene {
     const levels = this.progression.awardExperience(75);
     this.statusText.setText(
       levels > 0
-        ? 'Quest reward: Wanderer Blade, Ash Fragment and 75 XP. You gained a level!'
-        : 'Quest reward: Wanderer Blade, Ash Fragment and 75 XP.',
+        ? 'Quest reward: Wanderer Blade and 75 XP. You gained a level!'
+        : 'Quest reward: Wanderer Blade and 75 XP. The Hollowed left something behind.',
     );
     this.updateHealthDisplay();
   }
