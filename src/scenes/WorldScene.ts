@@ -1,12 +1,29 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../core/GameConfig';
+import { QuestSystem } from '../systems/QuestSystem';
+
+const WORLD_WIDTH = 1600;
+const WORLD_HEIGHT = 1000;
+const ELDER_POSITION = new Phaser.Math.Vector2(610, 430);
+const ENEMY_START = new Phaser.Math.Vector2(1260, 430);
 
 export class WorldScene extends Phaser.Scene {
   private player!: Phaser.Physics.Arcade.Sprite;
+  private enemy!: Phaser.Physics.Arcade.Sprite;
+  private obstacles!: Phaser.Physics.Arcade.StaticGroup;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private wasd!: Record<'W' | 'A' | 'S' | 'D' | 'E' | 'J', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'E' | 'J' | 'SPACE', Phaser.Input.Keyboard.Key>;
   private statusText!: Phaser.GameObjects.Text;
-  private nearbyNpc = false;
+  private objectiveText!: Phaser.GameObjects.Text;
+  private promptText!: Phaser.GameObjects.Text;
+  private quest = new QuestSystem();
+  private facing = new Phaser.Math.Vector2(1, 0);
+  private enemyHealth = 3;
+  private playerHealth = 5;
+  private enemyAlive = true;
+  private nextAttackAt = 0;
+  private nextEnemyStrikeAt = 0;
+  private dialogueOpen = false;
   private readonly moveSpeed = 145;
 
   constructor() {
@@ -14,56 +31,120 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.physics.world.setBounds(0, 0, 1600, 1000);
+    this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.drawWorld();
+    this.createObstacles();
+    this.createActors();
+    this.createInterface();
+    this.configureCamera();
+    this.configureInput();
+  }
 
+  update(): void {
+    if (this.dialogueOpen) {
+      this.player.setVelocity(0, 0);
+      return;
+    }
+
+    this.updateMovement();
+    this.updateEnemy();
+    this.updatePrompts();
+
+    if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
+      this.interact();
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.J)) {
+      this.attack();
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE)) {
+      this.dodge();
+    }
+  }
+
+  private createActors(): void {
     this.player = this.physics.add.sprite(310, 430, 'wanderer');
     this.player.setCollideWorldBounds(true);
     this.player.setDepth(10);
     this.player.setSize(14, 20).setOffset(5, 6);
+    this.player.setDrag(700, 700);
 
+    this.enemy = this.physics.add.sprite(ENEMY_START.x, ENEMY_START.y, 'hollowed');
+    this.enemy.setDepth(8);
+    this.enemy.setCollideWorldBounds(true);
+    this.enemy.setSize(18, 20).setOffset(4, 4);
+
+    const villager = this.physics.add.staticSprite(ELDER_POSITION.x, ELDER_POSITION.y, 'villager');
+    villager.setDepth(7);
+    villager.refreshBody();
+
+    this.physics.add.collider(this.player, this.obstacles);
+    this.physics.add.collider(this.enemy, this.obstacles);
+    this.physics.add.collider(this.player, this.enemy);
+  }
+
+  private createInterface(): void {
+    this.statusText = this.add.text(16, 14, 'ASHEN HOLLOW  /  THE AWAKENING', {
+      fontFamily: 'monospace',
+      fontSize: '12px',
+      color: '#e1d5c4',
+      backgroundColor: '#100f16dd',
+      padding: { x: 10, y: 8 },
+      wordWrap: { width: GAME_WIDTH - 32 },
+    }).setScrollFactor(0).setDepth(100);
+
+    this.objectiveText = this.add.text(GAME_WIDTH - 16, 14, 'MAIN QUEST  /  Find Elder Mara', {
+      fontFamily: 'monospace',
+      fontSize: '10px',
+      color: '#d1b88e',
+      backgroundColor: '#100f16dd',
+      padding: { x: 10, y: 8 },
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(100);
+
+    this.promptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 22, 'WASD / ARROWS MOVE   •   J ATTACK   •   SPACE DODGE   •   E INTERACT', {
+      fontFamily: 'monospace',
+      fontSize: '10px',
+      color: '#c4b7a8',
+      backgroundColor: '#100f16dd',
+      padding: { x: 10, y: 6 },
+    }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(100);
+
+    this.add.text(16, GAME_HEIGHT - 22, 'VITALITY', {
+      fontFamily: 'monospace',
+      fontSize: '10px',
+      color: '#d28b8b',
+      backgroundColor: '#100f16dd',
+      padding: { x: 8, y: 6 },
+    }).setOrigin(0, 1).setScrollFactor(0).setDepth(100);
+    this.updateHealthDisplay();
+  }
+
+  private configureCamera(): void {
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
+    this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+    this.cameras.main.setZoom(1.5);
+  }
+
+  private configureInput(): void {
     const keyboard = this.input.keyboard;
     if (!keyboard) {
       throw new Error('Keyboard input is unavailable.');
     }
     this.cursors = keyboard.createCursorKeys();
-    this.wasd = keyboard.addKeys('W,A,S,D,E,J') as typeof this.wasd;
-
-    this.statusText = this.add.text(16, 16, 'ASHEN HOLLOW  /  THE AWAKENING', {
-      fontFamily: 'monospace',
-      fontSize: '13px',
-      color: '#e1d5c4',
-      backgroundColor: '#100f16cc',
-      padding: { x: 10, y: 8 },
-    }).setScrollFactor(0).setDepth(100);
-
-    this.add.text(16, GAME_HEIGHT - 22, 'WASD / ARROWS: MOVE     E: INTERACT     J: ATTACK', {
-      fontFamily: 'monospace',
-      fontSize: '10px',
-      color: '#c4b7a8',
-      backgroundColor: '#100f16cc',
-      padding: { x: 8, y: 5 },
-    }).setScrollFactor(0).setDepth(100);
-
-    this.physics.world.on('worldbounds', () => undefined);
-    this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
-    this.cameras.main.setBounds(0, 0, 1600, 1000);
-    this.cameras.main.setZoom(1.5);
-
-    this.add.text(460, 350, 'ASHEN HOLLOW', {
-      fontFamily: 'Georgia, serif',
-      fontSize: '22px',
-      color: '#c9b9a5',
-    }).setDepth(2);
-
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('MainMenuScene'));
+    this.keys = keyboard.addKeys('W,A,S,D,E,J,SPACE') as typeof this.keys;
+    keyboard.on('keydown-ESC', () => {
+      if (this.dialogueOpen) {
+        this.closeDialogue();
+      } else {
+        this.scene.start('MainMenuScene');
+      }
+    });
   }
 
-  update(): void {
-    const left = this.cursors.left.isDown || this.wasd.A.isDown;
-    const right = this.cursors.right.isDown || this.wasd.D.isDown;
-    const up = this.cursors.up.isDown || this.wasd.W.isDown;
-    const down = this.cursors.down.isDown || this.wasd.S.isDown;
+  private updateMovement(): void {
+    const left = this.cursors.left.isDown || this.keys.A.isDown;
+    const right = this.cursors.right.isDown || this.keys.D.isDown;
+    const up = this.cursors.up.isDown || this.keys.W.isDown;
+    const down = this.cursors.down.isDown || this.keys.S.isDown;
 
     const direction = new Phaser.Math.Vector2(
       Number(right) - Number(left),
@@ -72,40 +153,215 @@ export class WorldScene extends Phaser.Scene {
 
     if (direction.lengthSq() > 0) {
       direction.normalize();
-    }
-
-    this.player.setVelocity(direction.x * this.moveSpeed, direction.y * this.moveSpeed);
-
-    this.nearbyNpc = Phaser.Math.Distance.Between(
-      this.player.x,
-      this.player.y,
-      610,
-      430,
-    ) < 58;
-
-    if (Phaser.Input.Keyboard.JustDown(this.wasd.E)) {
-      this.statusText.setText(
-        this.nearbyNpc
-          ? 'VILLAGER: "The forest has started whispering again. Stay away after dusk."'
-          : 'There is nothing nearby to interact with.',
-      );
-    }
-
-    if (Phaser.Input.Keyboard.JustDown(this.wasd.J)) {
-      this.statusText.setText('You ready your weapon. Combat will be added in the next milestone.');
+      this.facing.copy(direction);
+      this.player.setVelocity(direction.x * this.moveSpeed, direction.y * this.moveSpeed);
+    } else {
+      this.player.setVelocity(0, 0);
     }
   }
 
-  private drawWorld(): void {
-    const map = this.add.container(0, 0).setDepth(0);
-    const graphics = this.add.graphics();
+  private updateEnemy(): void {
+    if (!this.enemyAlive) {
+      this.enemy.setVelocity(0, 0);
+      return;
+    }
 
+    const distance = Phaser.Math.Distance.Between(
+      this.player.x, this.player.y, this.enemy.x, this.enemy.y,
+    );
+
+    if (distance < 270 && distance > 30) {
+      const direction = new Phaser.Math.Vector2(
+        this.player.x - this.enemy.x,
+        this.player.y - this.enemy.y,
+      ).normalize();
+      this.enemy.setVelocity(direction.x * 62, direction.y * 62);
+    } else {
+      this.enemy.setVelocity(0, 0);
+    }
+
+    if (distance < 34 && this.time.now >= this.nextEnemyStrikeAt) {
+      this.nextEnemyStrikeAt = this.time.now + 1150;
+      this.playerHealth = Math.max(0, this.playerHealth - 1);
+      const knockback = new Phaser.Math.Vector2(
+        this.player.x - this.enemy.x,
+        this.player.y - this.enemy.y,
+      ).normalize();
+      this.player.setVelocity(knockback.x * 230, knockback.y * 230);
+      this.statusText.setText('The Hollowed strikes you. Create distance before it attacks again.');
+      this.updateHealthDisplay();
+
+      if (this.playerHealth === 0) {
+        this.statusText.setText('You have fallen. Press ESC to return to the title screen.');
+        this.player.setVelocity(0, 0);
+        this.physics.pause();
+      }
+    }
+  }
+
+  private updatePrompts(): void {
+    const elderNearby = Phaser.Math.Distance.Between(
+      this.player.x, this.player.y, ELDER_POSITION.x, ELDER_POSITION.y,
+    ) < 62;
+    const enemyNearby = this.enemyAlive && Phaser.Math.Distance.Between(
+      this.player.x, this.player.y, this.enemy.x, this.enemy.y,
+    ) < 76;
+
+    if (elderNearby) {
+      this.promptText.setText('E  /  SPEAK TO ELDER MARA');
+    } else if (enemyNearby) {
+      this.promptText.setText('J  /  ATTACK THE HOLLOWED');
+    } else {
+      this.promptText.setText('WASD / ARROWS MOVE   •   J ATTACK   •   SPACE DODGE   •   E INTERACT');
+    }
+  }
+
+  private interact(): void {
+    const distance = Phaser.Math.Distance.Between(
+      this.player.x, this.player.y, ELDER_POSITION.x, ELDER_POSITION.y,
+    );
+    if (distance > 62) {
+      this.statusText.setText('There is no one close enough to speak with.');
+      return;
+    }
+
+    if (this.quest.isComplete()) {
+      this.showDialogue('ELDER MARA', 'You have done more than I dared ask. The road into the Withered Wilds is open. Our story does not end here.');
+      return;
+    }
+
+    if (!this.quest.isStarted()) {
+      this.quest.start();
+      this.objectiveText.setText('MAIN QUEST  /  Defeat the Hollowed');
+      this.showDialogue('ELDER MARA', 'The forest has started whispering again. A creature has crossed the old road. Find it and stop it before nightfall. The fate of this village may depend on you.');
+      return;
+    }
+
+    if (this.quest.hasDefeatedTarget()) {
+      this.quest.complete();
+      this.objectiveText.setText('MAIN QUEST COMPLETE  /  The Awakening');
+      this.showDialogue('ELDER MARA', 'The road is quiet again. You carry something the Hollow recognizes. There are answers beyond these walls, Wanderer. Answers buried beneath the ash.');
+      return;
+    }
+
+    this.showDialogue('ELDER MARA', 'The Hollowed is still out there. Follow the old road and do not let it corner you.');
+  }
+
+  private attack(): void {
+    if (this.time.now < this.nextAttackAt || this.playerHealth <= 0) {
+      return;
+    }
+    this.nextAttackAt = this.time.now + 420;
+
+    if (!this.enemyAlive) {
+      this.statusText.setText('Your weapon cuts through the empty air.');
+      return;
+    }
+
+    const toEnemy = new Phaser.Math.Vector2(
+      this.enemy.x - this.player.x,
+      this.enemy.y - this.player.y,
+    );
+    const distance = toEnemy.length();
+    const inFront = distance > 0 && this.facing.dot(toEnemy.normalize()) > 0.15;
+
+    if (distance <= 66 && inFront) {
+      this.enemyHealth -= 1;
+      this.enemy.setTint(0xffffff);
+      this.time.delayedCall(100, () => {
+        if (this.enemy.active) this.enemy.clearTint();
+      });
+      this.statusText.setText(`You strike the Hollowed. Its strength: ${this.enemyHealth}/3`);
+
+      if (this.enemyHealth <= 0) {
+        this.enemyAlive = false;
+        this.enemy.disableBody(true, true);
+        this.quest.recordTargetDefeated();
+        this.objectiveText.setText('MAIN QUEST  /  Return to Elder Mara');
+        this.statusText.setText('The Hollowed collapses into ash. Return to Elder Mara.');
+      }
+    } else {
+      this.statusText.setText('Your strike misses. Move closer and face your enemy.');
+    }
+  }
+
+  private dodge(): void {
+    if (this.playerHealth <= 0) return;
+    const direction = this.facing.clone();
+    this.player.setVelocity(direction.x * 300, direction.y * 300);
+    this.nextAttackAt = Math.max(this.nextAttackAt, this.time.now + 180);
+  }
+
+  private showDialogue(speaker: string, message: string): void {
+    this.dialogueOpen = true;
+    const panel = this.add.rectangle(
+      GAME_WIDTH / 2, GAME_HEIGHT - 100, GAME_WIDTH - 48, 112, 0x100f16, 0.96,
+    ).setScrollFactor(0).setDepth(200).setStrokeStyle(2, 0x72505b);
+    const title = this.add.text(40, GAME_HEIGHT - 145, speaker, {
+      fontFamily: 'monospace',
+      fontSize: '12px',
+      color: '#d5a8a0',
+    }).setScrollFactor(0).setDepth(201);
+    const body = this.add.text(40, GAME_HEIGHT - 120, message, {
+      fontFamily: 'Georgia, serif',
+      fontSize: '15px',
+      color: '#e1d5c4',
+      wordWrap: { width: GAME_WIDTH - 100 },
+      lineSpacing: 4,
+    }).setScrollFactor(0).setDepth(201);
+    const hint = this.add.text(GAME_WIDTH - 42, GAME_HEIGHT - 48, 'E / ENTER  CONTINUE', {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      color: '#b99a8e',
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(201);
+
+    const close = (): void => {
+      panel.destroy();
+      title.destroy();
+      body.destroy();
+      hint.destroy();
+      this.closeDialogue();
+    };
+    this.input.keyboard?.once('keydown-E', close);
+    this.input.keyboard?.once('keydown-ENTER', close);
+    panel.setInteractive();
+    panel.once('pointerdown', close);
+  }
+
+  private closeDialogue(): void {
+    this.dialogueOpen = false;
+  }
+
+  private updateHealthDisplay(): void {
+    this.statusText.setText(`ASHEN HOLLOW  /  THE AWAKENING     HP ${this.playerHealth}/5`);
+  }
+
+  private createObstacles(): void {
+    this.obstacles = this.physics.add.staticGroup();
+    const addBlock = (x: number, y: number, width: number, height: number): void => {
+      const block = this.obstacles.create(x, y, 'blocker') as Phaser.Physics.Arcade.Sprite;
+      block.setVisible(false);
+      block.setDisplaySize(width, height);
+      block.refreshBody();
+    };
+
+    addBlock(245, 300, 150, 100);
+    addBlock(810, 285, 180, 130);
+    addBlock(1135, 570, 190, 120);
+    addBlock(45, 500, 50, 1000);
+    addBlock(1555, 500, 50, 1000);
+    addBlock(800, 45, 1600, 50);
+    addBlock(800, 955, 1600, 50);
+  }
+
+  private drawWorld(): void {
+    const graphics = this.add.graphics().setDepth(0);
     graphics.fillStyle(0x292b2a, 1);
-    graphics.fillRect(0, 0, 1600, 1000);
+    graphics.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
     graphics.fillStyle(0x252923, 1);
-    for (let x = 0; x < 1600; x += 32) {
-      for (let y = 0; y < 1000; y += 32) {
+    for (let x = 0; x < WORLD_WIDTH; x += 32) {
+      for (let y = 0; y < WORLD_HEIGHT; y += 32) {
         if ((x * 3 + y * 7) % 5 === 0) {
           graphics.fillRect(x + 3, y + 5, 5, 3);
         }
@@ -115,49 +371,35 @@ export class WorldScene extends Phaser.Scene {
     graphics.fillStyle(0x3b332e, 1);
     graphics.fillRect(80, 385, 1440, 90);
     graphics.fillRect(530, 160, 100, 650);
-
     graphics.fillStyle(0x171a19, 1);
     graphics.fillRect(170, 250, 150, 100);
     graphics.fillRect(720, 220, 180, 130);
     graphics.fillRect(1040, 510, 190, 120);
-
     graphics.fillStyle(0x594047, 1);
     graphics.fillRect(185, 265, 120, 70);
     graphics.fillRect(735, 235, 150, 95);
     graphics.fillRect(1055, 525, 160, 85);
-
     graphics.fillStyle(0x8b6c55, 1);
     graphics.fillRect(230, 340, 8, 45);
     graphics.fillRect(790, 330, 8, 55);
     graphics.fillRect(1110, 610, 8, 45);
 
-    graphics.lineStyle(2, 0x76645b, 0.5);
-    graphics.strokeRect(80, 385, 1440, 90);
-    map.add(graphics);
+    graphics.fillStyle(0x5b4a3d, 1);
+    graphics.fillCircle(610, 430, 48);
+    graphics.fillStyle(0x8d6b4f, 1);
+    graphics.fillCircle(610, 430, 34);
+    graphics.fillStyle(0x28231f, 1);
+    graphics.fillCircle(610, 430, 23);
 
-    const villager = this.physics.add.staticSprite(610, 430, 'villager');
-    villager.setDepth(5);
+    graphics.fillStyle(0x151a18, 0.9);
+    graphics.fillRect(0, 0, WORLD_WIDTH, 34);
+    graphics.fillRect(0, WORLD_HEIGHT - 34, WORLD_WIDTH, 34);
 
-    const enemy = this.physics.add.staticSprite(1260, 430, 'hollowed');
-    enemy.setDepth(5);
-
-    this.add.text(610, 462, 'ELDER MARA', {
-      fontFamily: 'monospace',
-      fontSize: '10px',
-      color: '#e0d1bd',
-    }).setOrigin(0.5).setDepth(6);
-
-    this.add.text(1260, 462, 'HOLLOWED', {
-      fontFamily: 'monospace',
-      fontSize: '10px',
-      color: '#c28a8a',
-    }).setOrigin(0.5).setDepth(6);
-
-    this.add.text(1260, 390, '!', {
-      fontFamily: 'monospace',
-      fontSize: '18px',
-      color: '#c28a8a',
-    }).setOrigin(0.5).setDepth(6);
+    this.add.text(460, 350, 'ASHEN HOLLOW', {
+      fontFamily: 'Georgia, serif',
+      fontSize: '22px',
+      color: '#c9b9a5',
+    }).setDepth(2);
 
     this.add.text(300, 535, 'The road beyond the village is swallowed by mist...', {
       fontFamily: 'Georgia, serif',
@@ -166,8 +408,16 @@ export class WorldScene extends Phaser.Scene {
       fontStyle: 'italic',
     }).setDepth(4);
 
-    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0)
-      .setScrollFactor(0)
-      .setDepth(-1);
+    this.add.text(610, 462, 'ELDER MARA', {
+      fontFamily: 'monospace',
+      fontSize: '10px',
+      color: '#e0d1bd',
+    }).setOrigin(0.5).setDepth(9);
+
+    this.add.text(1260, 462, 'HOLLOWED', {
+      fontFamily: 'monospace',
+      fontSize: '10px',
+      color: '#c28a8a',
+    }).setOrigin(0.5).setDepth(9);
   }
 }
