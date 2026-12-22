@@ -250,3 +250,13 @@ These quests are optional. They enrich the setting, reward exploration and can a
 - Keep a clear distinction between main-story objectives and optional quests in the HUD and journal.
 - Persist acceptance, objective progress and completion in versioned save data. Re-entering a region must never reset a completed quest.
 - The current Chapter II prototype implements the first three Withered Wilds quests. The remaining catalogue is planned content, not yet playable.
+
+
+### Mandatory boss preparation — The Ashen Guardian
+
+These are required main-story objectives, not optional side quests. Once the Whispering Cairn awakens, the Wanderer must prepare before challenging the Guardian:
+
+1. **Elowen — Ember-Salt Remedy:** collect two ember-salt deposits from the scorched trail and return to Elowen. She prepares a draught that reduces the Guardian's contact damage.
+2. **Ilyra — The Three Broken Wards:** after receiving the draught, restore three warding sigils along the eastern path and report back to Ilyra. The restored wards weaken the Guardian's ancient shell and allow the encounter to begin.
+
+The Guardian remains dormant until both questlines are completed. This makes preparation a deliberate story beat: the player learns the danger, gathers what the region can provide, and earns access to the boss fight. Optional Wilds quests remain skippable.
