@@ -29,6 +29,9 @@ interface WildsProgress {
   shrineQuestAccepted: boolean;
   shrinesLit: number[];
   shrineQuestComplete: boolean;
+  guardianPrepStarted: boolean;
+  saltsFound: number[];
+  wardsRestored: number[];
 }
 
 const EMPTY_PROGRESS: WildsProgress = {
@@ -45,6 +48,9 @@ const EMPTY_PROGRESS: WildsProgress = {
   shrineQuestAccepted: false,
   shrinesLit: [],
   shrineQuestComplete: false,
+  guardianPrepStarted: false,
+  saltsFound: [],
+  wardsRestored: [],
 };
 
 export class WitheredWildsScene extends Phaser.Scene {
@@ -70,6 +76,10 @@ export class WitheredWildsScene extends Phaser.Scene {
   private herbMarkers: Phaser.GameObjects.Arc[] = [];
   private bellMarker?: Phaser.GameObjects.Arc;
   private shrineMarkers: Phaser.GameObjects.Arc[] = [];
+  private saltMarkers: Phaser.GameObjects.Arc[] = [];
+  private wardMarkers: Phaser.GameObjects.Arc[] = [];
+  private readonly SALT_SPOTS = [new Phaser.Math.Vector2(720, 570), new Phaser.Math.Vector2(820, 170)];
+  private readonly WARD_SPOTS = [new Phaser.Math.Vector2(1030, 250), new Phaser.Math.Vector2(1130, 680), new Phaser.Math.Vector2(1450, 260)];
 
   constructor() {
     super('WitheredWildsScene');
@@ -190,11 +200,25 @@ export class WitheredWildsScene extends Phaser.Scene {
       .setStrokeStyle(2, 0xe6c98d).setDepth(6);
     this.bellMarker.setVisible(!this.progress.bellFound);
 
+    this.SALT_SPOTS.forEach((point, index) => {
+      const marker = this.add.circle(point.x, point.y, 10, 0xc47b54, 1).setStrokeStyle(2, 0xf0c18a).setDepth(6);
+      marker.setVisible(!this.progress.saltsFound.includes(index));
+      this.saltMarkers.push(marker);
+    });
+    this.WARD_SPOTS.forEach((point, index) => {
+      const marker = this.add.star(point.x, point.y, 4, 8, 15, 0x766b9a, 1).setStrokeStyle(2, 0xc5b8e6).setDepth(6);
+      marker.setVisible(!this.progress.wardsRestored.includes(index));
+      this.wardMarkers.push(marker);
+    });
     SHRINE_SPOTS.forEach((point, index) => {
       const marker = this.add.circle(point.x, point.y, 14, 0x514b61, 1).setStrokeStyle(3, 0x9c8ba9).setDepth(6);
       if (this.progress.shrinesLit.includes(index)) marker.setFillStyle(0xe6c98d, 1);
       this.shrineMarkers.push(marker);
     });
+  }
+
+  private guardianPreparationComplete(): boolean {
+    return this.progress.saltDraughtReady && this.progress.guardianReady && this.progress.saltsFound.length >= 2 && this.progress.wardsRestored.length >= 3;
   }
 
   private updateEnemies(delta: number): void {
@@ -226,6 +250,26 @@ export class WitheredWildsScene extends Phaser.Scene {
     const distance = (point: Phaser.Math.Vector2): number =>
       Phaser.Math.Distance.Between(this.player.x, this.player.y, point.x, point.y);
     const near = (point: Phaser.Math.Vector2, radius = 76): boolean => distance(point) < radius;
+    const saltIndex = this.SALT_SPOTS.findIndex((point, index) => distance(point) < 55 && this.progress.guardianPrepStarted && !this.progress.saltsFound.includes(index));
+    if (saltIndex >= 0) {
+      this.progress.saltsFound.push(saltIndex);
+      this.saltMarkers[saltIndex]?.setVisible(false);
+      this.saveProgress();
+      this.refreshObjective();
+      this.showMessage(`Ember-salt gathered: ${this.progress.saltsFound.length}/2`);
+      return;
+    }
+
+    const wardIndex = this.WARD_SPOTS.findIndex((point, index) => distance(point) < 60 && this.progress.wardsQuestStarted && !this.progress.wardsRestored.includes(index));
+    if (wardIndex >= 0) {
+      this.progress.wardsRestored.push(wardIndex);
+      this.wardMarkers[wardIndex]?.setVisible(false);
+      this.saveProgress();
+      this.refreshObjective();
+      this.showMessage(`Warding sigil restored: ${this.progress.wardsRestored.length}/3`);
+      return;
+    }
+
     const herbIndex = HERB_SPOTS.findIndex((point, index) =>
       near(point, 58) && !this.progress.herbsFound.includes(index));
     const shrineIndex = SHRINE_SPOTS.findIndex((point, index) =>
@@ -240,7 +284,9 @@ export class WitheredWildsScene extends Phaser.Scene {
     else if (this.progress.bellQuestAccepted && !this.progress.bellFound && near(BELL_SPOT, 60)) this.prompt.setText('E  /  PICK UP THE LOST WAYBELL');
     else if (this.progress.shrineQuestAccepted && shrineIndex >= 0) this.prompt.setText('E  /  LIGHT THE WAYSHRINE');
     else if (near(CAIRN, 82)) this.prompt.setText('E  /  EXAMINE THE WHISPERING CAIRN');
-    else if (near(GUARDIAN, 95) && !this.progress.guardianDefeated) this.prompt.setText('J  /  FACE THE ASHEN GUARDIAN');
+    else if (this.progress.guardianPrepStarted && !this.guardianPreparationComplete() && this.SALT_SPOTS.some((point, index) => near(point, 55) && !this.progress.saltsFound.includes(index))) this.prompt.setText('E  /  GATHER ASHEN SALT');
+    else if (this.progress.guardianPrepStarted && !this.guardianPreparationComplete() && this.WARD_SPOTS.some((point, index) => near(point, 60) && !this.progress.wardsRestored.includes(index))) this.prompt.setText('E  /  RESTORE WARDING SIGIL');
+    else if (near(GUARDIAN, 95) && !this.progress.guardianDefeated) this.prompt.setText(this.guardianPreparationComplete() ? 'J  /  FACE THE ASHEN GUARDIAN' : 'PREPARATION REQUIRED  /  GATHER BOSS RESOURCES');
     else if (this.progress.guardianDefeated && near(new Phaser.Math.Vector2(1515, 450), 100)) this.prompt.setText('E  /  ENTER THE SUNKEN ARCHIVES');
     else if (!this.progress.loreFound && near(new Phaser.Math.Vector2(420, 160), 75)) this.prompt.setText('E  /  READ THE WEATHERED INSCRIPTION');
     else this.prompt.setText('WASD / ARROWS MOVE  •  J ATTACK  •  E INTERACT  •  ESC RETURN');
@@ -256,7 +302,19 @@ export class WitheredWildsScene extends Phaser.Scene {
     }
 
     if (distance(ELOWEN) < 90) {
-      if (this.progress.herbQuestComplete) {
+      if (this.progress.cairnAwakened && !this.progress.guardianPrepStarted) {
+        this.progress.guardianPrepStarted = true;
+        this.saveProgress();
+        this.refreshObjective();
+        this.showDialogue('ELOWEN, THE HERBALIST', '“The Cairn has awakened the Guardian. Ordinary remedies will not hold against that ancient ash. Gather two deposits of ember-salt from the scorched trail. I will prepare a protective draught, but you must bring both before facing it.”');
+      } else if (this.progress.guardianPrepStarted && this.progress.saltsFound.length < 2) {
+        this.showDialogue('ELOWEN, THE HERBALIST', `“The Guardian's ash clings to the eastern path. Find both ember-salt deposits. You have gathered ${this.progress.saltsFound.length}/2.”`);
+      } else if (this.progress.guardianPrepStarted && !this.progress.saltDraughtReady) {
+        this.progress.saltDraughtReady = true;
+        this.saveProgress();
+        this.refreshObjective();
+        this.showDialogue('ELOWEN, THE HERBALIST', '“The draught is ready. Keep it close; it will steady you against the Guardian’s ash. Now speak with Ilyra. The old wards must be restored before the creature can be challenged.”');
+      } else if (this.progress.herbQuestComplete) {
         this.showDialogue('ELOWEN, THE HERBALIST', '“The remedy is ready for travellers. You have helped this little waygarden survive another season. The trail-note I gave you marks a quieter path through the trees.”');
       } else if (!this.progress.herbQuestAccepted) {
         this.progress.herbQuestAccepted = true;
@@ -294,7 +352,19 @@ export class WitheredWildsScene extends Phaser.Scene {
     }
 
     if (distance(ILYRA) < 90) {
-      if (this.progress.shrineQuestComplete) {
+      if (this.progress.saltDraughtReady && !this.progress.wardsQuestStarted) {
+        this.progress.wardsQuestStarted = true;
+        this.saveProgress();
+        this.refreshObjective();
+        this.showDialogue('ILYRA, THE LANTERN KEEPER', '“The Guardian is bound to the old road by three broken warding sigils. Restore the three stones along the eastern path. Only when the wards answer together will its shell become vulnerable.”');
+      } else if (this.progress.wardsQuestStarted && this.progress.wardsRestored.length < 3) {
+        this.showDialogue('ILYRA, THE LANTERN KEEPER', `“The eastern wards are still dim. Restore all three sigils. You have restored ${this.progress.wardsRestored.length}/3.”`);
+      } else if (this.progress.wardsQuestStarted && !this.progress.guardianReady) {
+        this.progress.guardianReady = true;
+        this.saveProgress();
+        this.refreshObjective();
+        this.showDialogue('ILYRA, THE LANTERN KEEPER', '“The three lights answer. The Guardian can now be challenged. The draught and the wards will not defeat it for you, Wanderer, but they will give you a fair chance.”');
+      } else if (this.progress.shrineQuestComplete) {
         this.showDialogue('ILYRA, THE LANTERN KEEPER', '“Three lights now answer one another. The old road remembers its way. You have done more than you know.”');
       } else if (!this.progress.shrineQuestAccepted) {
         this.progress.shrineQuestAccepted = true;
@@ -397,6 +467,10 @@ export class WitheredWildsScene extends Phaser.Scene {
     if (!target) return;
 
     if (target === this.guardian) {
+      if (!this.guardianPreparationComplete()) {
+        this.showMessage('The Guardian’s shell rejects your strike. Complete Elowen’s and Ilyra’s preparation quests first.');
+        return;
+      }
       this.guardianHealth -= 1;
       target.setTint(0xf1d2ad);
       this.time.delayedCall(120, () => target.clearTint());
@@ -553,10 +627,19 @@ export class WitheredWildsScene extends Phaser.Scene {
   private refreshObjective(): void {
     if (!this.progress.scoutRescued) this.objective.setText('MAIN QUEST  /  Find the missing scout');
     else if (!this.progress.cairnAwakened) this.objective.setText('MAIN QUEST  /  Awaken the Whispering Cairn');
+    else if (!this.progress.guardianDefeated && !this.guardianPreparationComplete()) {
+      const saltReady = this.progress.saltDraughtReady ? 'Draught ready' : `Ember-salt ${this.progress.saltsFound.length}/2`;
+      const wardReady = this.progress.guardianReady ? 'Wards restored' : `Wards ${this.progress.wardsRestored.length}/3`;
+      this.objective.setText(`MAIN QUEST  /  Prepare for the Guardian  •  ${saltReady}  •  ${wardReady}`);
+    }
     else if (!this.progress.guardianDefeated) this.objective.setText('MAIN QUEST  /  Defeat the Ashen Guardian');
     else this.objective.setText('MAIN QUEST  /  Enter the Sunken Archives');
 
     const active: string[] = [];
+    if (this.progress.guardianPrepStarted && !this.progress.guardianReady) {
+      if (!this.progress.saltDraughtReady) active.push(`Ember-salt ${this.progress.saltsFound.length}/2`);
+      else active.push(this.progress.wardsQuestStarted ? `Wards ${this.progress.wardsRestored.length}/3` : 'Speak with Ilyra');
+    }
     if (this.progress.herbQuestAccepted && !this.progress.herbQuestComplete) active.push(`Moss ${this.progress.herbsFound.length}/3`);
     if (this.progress.bellQuestAccepted && !this.progress.bellQuestComplete) active.push(this.progress.bellFound ? 'Return bell' : 'Find bell');
     if (this.progress.shrineQuestAccepted && !this.progress.shrineQuestComplete) active.push(`Lights ${this.progress.shrinesLit.length}/3`);
@@ -588,7 +671,14 @@ export class WitheredWildsScene extends Phaser.Scene {
           shrineQuestAccepted: value.shrineQuestAccepted === true,
           shrinesLit: Array.isArray(value.shrinesLit) ? value.shrinesLit.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 3) : [],
           shrineQuestComplete: value.shrineQuestComplete === true,
-        };
+          guardianPrepStarted: value.guardianPrepStarted === true,
+          saltsFound: Array.isArray(value.saltsFound) ? value.saltsFound.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 2) : [],
+          wardsRestored: Array.isArray(value.wardsRestored) ? value.wardsRestored.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 3) : [],
+          saltDraughtReady: value.saltDraughtReady === true,
+          wardsQuestStarted: value.wardsQuestStarted === true,
+          guardianReady: value.guardianReady === true,
+        } as WildsProgress & { saltDraughtReady: boolean; wardsQuestStarted: boolean; guardianReady: boolean };
+
       }
     } catch {
       this.progress = { ...EMPTY_PROGRESS };
