@@ -54,3 +54,10 @@
 2. Add more NPCs, side quests and discoverable lore without displacing the main storyline.
 3. Add a proper pixel-art tileset and character sprite animations.
 4. Validate the browser experience on desktop and mobile.
+
+
+## Expanded story direction
+
+The campaign has been expanded into a five-chapter narrative arc: **The Awakening**, **Whispers of the Withered**, **The Forgotten Truth**, **The Hollow Crown**, and **The Last Nexus**. The expanded story introduces the First Concord, the Nexus, the Hollow's true origin, the Pale Regent, and recurring allies Mara, Tovan, Sera and Kael. It also defines optional character questlines and three consequential ending paths. See [MAIN_STORYLINE.md](./MAIN_STORYLINE.md) for the full narrative bible.
+
+This is a narrative design milestone, not a claim that all five chapters are playable. The current implementation remains the Ashen Hollow / Withered Wilds prototype. Next, implement Chapter II's scout rescue, branching paths, Cairn memory, Ashen Guardian encounter and transition into the Sunken Archives.
