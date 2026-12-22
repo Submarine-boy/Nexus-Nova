@@ -1,7 +1,7 @@
 # Prototype Status
 
 **Milestone:** Ashen Hollow to Withered Wilds — playable story expansion  
-**Status:** Ashen Hollow settlement side quests and Withered Wilds NPC quests implemented; automated CI verification pending for the latest commit
+**Status:** Ashen Hollow and Withered Wilds side quests implemented; Ashen Guardian now requires two mandatory preparation quests; CI verification pending for the latest commit
 
 ## Implemented
 
@@ -105,3 +105,15 @@ Ashen Hollow now has three additional named residents with optional questlines, 
 The residents have individual dialogue for quest acceptance, active progress and completion. Resource locations are placed around the settlement and progress is persisted in browser localStorage under a dedicated side-quest key. A separate Ashen Hollow side-story HUD keeps these optional objectives distinct from the main quest.
 
 These are three additional playable side quests, bringing the current implemented side-quest count to six across Ashen Hollow and the Withered Wilds. The wider 18-quest catalogue in [MAIN_STORYLINE.md](./MAIN_STORYLINE.md) remains a mix of implemented and planned content; it is not all playable yet.
+
+
+## Mandatory Ashen Guardian preparation
+
+The Ashen Guardian is now a gated main-story boss encounter. After rescuing Tovan and awakening the Whispering Cairn, the player must complete two required preparation quests before the Guardian can be damaged:
+
+1. **Elowen — “Ember-Salt Remedy”:** speak with Elowen after the Cairn awakens, gather two ember-salt deposits from the scorched trail and return to her. She prepares a protective draught. While the draught is active, the Guardian's contact damage is reduced from two vitality to one.
+2. **Ilyra — “The Three Broken Wards”:** after receiving the draught, speak with Ilyra, then restore three warding sigils along the eastern path. Return to Ilyra to confirm the wards and unlock the boss encounter.
+
+The Guardian remains dormant until preparation is complete, and attacks are rejected while the encounter is locked. The main objective and side-objective HUD show preparation progress separately from optional quests. Ember-salt and ward progress, quest stages and readiness flags are persisted in the existing Withered Wilds local story save.
+
+These two quests are mandatory main-story progression, not optional side quests. Existing optional quests from Elowen and Ilyra remain separate.
