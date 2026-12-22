@@ -24,6 +24,8 @@ export class WorldScene extends Phaser.Scene {
   private nextAttackAt = 0;
   private nextEnemyStrikeAt = 0;
   private dialogueOpen = false;
+  private dialogueObjects: Phaser.GameObjects.GameObject[] = [];
+  private dialogueCloseHandler?: () => void;
   private readonly moveSpeed = 145;
 
   constructor() {
@@ -315,21 +317,23 @@ export class WorldScene extends Phaser.Scene {
       color: '#b99a8e',
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(201);
 
-    const close = (): void => {
-      panel.destroy();
-      title.destroy();
-      body.destroy();
-      hint.destroy();
-      this.closeDialogue();
-    };
-    this.input.keyboard?.once('keydown-E', close);
-    this.input.keyboard?.once('keydown-ENTER', close);
+    this.dialogueObjects = [panel, title, body, hint];
+    this.dialogueCloseHandler = () => this.closeDialogue();
+    this.input.keyboard?.once('keydown-E', this.dialogueCloseHandler);
+    this.input.keyboard?.once('keydown-ENTER', this.dialogueCloseHandler);
     panel.setInteractive();
-    panel.once('pointerdown', close);
+    panel.once('pointerdown', this.dialogueCloseHandler);
   }
 
   private closeDialogue(): void {
     this.dialogueOpen = false;
+    if (this.dialogueCloseHandler) {
+      this.input.keyboard?.off('keydown-E', this.dialogueCloseHandler);
+      this.input.keyboard?.off('keydown-ENTER', this.dialogueCloseHandler);
+    }
+    this.dialogueObjects.forEach((object) => object.destroy());
+    this.dialogueObjects = [];
+    this.dialogueCloseHandler = undefined;
   }
 
   private updateHealthDisplay(): void {
