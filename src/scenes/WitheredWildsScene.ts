@@ -8,6 +8,12 @@ const TOVAN = new Phaser.Math.Vector2(475, 450);
 const CAIRN = new Phaser.Math.Vector2(930, 450);
 const GUARDIAN = new Phaser.Math.Vector2(1280, 450);
 const STORY_KEY = 'nexus-nova-withered-wilds';
+const ELOWEN = new Phaser.Math.Vector2(350, 700);
+const BRAM = new Phaser.Math.Vector2(1110, 700);
+const ILYRA = new Phaser.Math.Vector2(650, 170);
+const HERB_SPOTS = [new Phaser.Math.Vector2(260, 760), new Phaser.Math.Vector2(520, 760), new Phaser.Math.Vector2(760, 760)];
+const BELL_SPOT = new Phaser.Math.Vector2(1350, 700);
+const SHRINE_SPOTS = [new Phaser.Math.Vector2(510, 250), new Phaser.Math.Vector2(850, 700), new Phaser.Math.Vector2(1390, 250)];
 
 interface WildsProgress {
   scoutRescued: boolean;
@@ -42,6 +48,10 @@ export class WitheredWildsScene extends Phaser.Scene {
   private nextEnemyStrikeAt = 0;
   private facing = new Phaser.Math.Vector2(1, 0);
   private messageText?: Phaser.GameObjects.Text;
+  private sideNpcs: Array<{ id: 'elowen' | 'bram' | 'ilyra'; point: Phaser.Math.Vector2; sprite: Phaser.GameObjects.Sprite }> = [];
+  private herbMarkers: Phaser.GameObjects.Arc[] = [];
+  private bellMarker?: Phaser.GameObjects.Arc;
+  private shrineMarkers: Phaser.GameObjects.Arc[] = [];
 
   constructor() {
     super('WitheredWildsScene');
@@ -68,6 +78,11 @@ export class WitheredWildsScene extends Phaser.Scene {
     this.objective = this.add.text(GAME_WIDTH - 18, 14, '', {
       fontFamily: 'monospace', fontSize: '10px', color: '#d1b88e',
       backgroundColor: '#100f16dd', padding: { x: 10, y: 8 },
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(100);
+
+    this.sideObjective = this.add.text(GAME_WIDTH - 18, 40, '', {
+      fontFamily: 'monospace', fontSize: '9px', color: '#b9c6a0',
+      backgroundColor: '#100f16dd', padding: { x: 10, y: 6 },
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(100);
 
     this.prompt = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 20, '', {
@@ -167,6 +182,18 @@ export class WitheredWildsScene extends Phaser.Scene {
       this.prompt.setText('E  /  RETURN TO ASHEN HOLLOW');
     } else if (this.scoutMarker?.active && distance(TOVAN) < 82) {
       this.prompt.setText('E  /  HELP THE MISSING SCOUT');
+    } else if (near(ELOWEN, 90)) {
+      this.prompt.setText(this.progress.herbQuestComplete ? 'E  /  SPEAK WITH ELOWEN' : 'E  /  SPEAK WITH ELOWEN');
+    } else if (near(BRAM, 90)) {
+      this.prompt.setText('E  /  SPEAK WITH BRAM');
+    } else if (near(ILYRA, 90)) {
+      this.prompt.setText('E  /  SPEAK WITH ILYRA');
+    } else if (uncollectedHerb >= 0 && this.progress.herbQuestAccepted) {
+      this.prompt.setText('E  /  GATHER MOONMOSS');
+    } else if (near(BELL_SPOT, 60) && this.progress.bellQuestAccepted && !this.progress.bellFound) {
+      this.prompt.setText('E  /  PICK UP THE LOST WAYBELL');
+    } else if (unlitShrine >= 0 && this.progress.shrineQuestAccepted) {
+      this.prompt.setText('E  /  LIGHT THE WAYSHRINE');
     } else if (distance(CAIRN) < 82) {
       this.prompt.setText('E  /  EXAMINE THE WHISPERING CAIRN');
     } else if (distance(GUARDIAN) < 95 && !this.progress.guardianDefeated) {
