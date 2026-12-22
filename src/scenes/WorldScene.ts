@@ -16,7 +16,7 @@ export class WorldScene extends Phaser.Scene {
   private enemy!: Phaser.Physics.Arcade.Sprite;
   private obstacles!: Phaser.Physics.Arcade.StaticGroup;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'E' | 'J' | 'I' | 'SPACE', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'E' | 'J' | 'H' | 'I' | 'SPACE', Phaser.Input.Keyboard.Key>;
   private statusText!: Phaser.GameObjects.Text;
   private objectiveText!: Phaser.GameObjects.Text;
   private promptText!: Phaser.GameObjects.Text;
@@ -54,6 +54,7 @@ export class WorldScene extends Phaser.Scene {
     this.configureCamera();
     this.configureInput();
     this.initializePersistence();
+    this.inventory.add('minor_tonic', 2);
     this.restoreGame();
   }
 
@@ -80,6 +81,9 @@ export class WorldScene extends Phaser.Scene {
     }
     if (Phaser.Input.Keyboard.JustDown(this.keys.J)) {
       this.attack();
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.H)) {
+      this.useTonic();
     }
     if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE)) {
       this.dodge();
@@ -125,7 +129,7 @@ export class WorldScene extends Phaser.Scene {
       padding: { x: 10, y: 8 },
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(100);
 
-    this.promptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 22, 'WASD / ARROWS MOVE   •   J ATTACK   •   SPACE DODGE   •   E INTERACT', {
+    this.promptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 22, 'WASD / ARROWS MOVE   •   J ATTACK   •   H TONIC   •   SPACE DODGE   •   E INTERACT', {
       fontFamily: 'monospace',
       fontSize: '10px',
       color: '#c4b7a8',
@@ -173,7 +177,8 @@ export class WorldScene extends Phaser.Scene {
     addButton(105, baseY + 54, '▼', () => { this.touchDirections.down = true; }, () => { this.touchDirections.down = false; });
     addButton(51, baseY, '◀', () => { this.touchDirections.left = true; }, () => { this.touchDirections.left = false; });
     addButton(159, baseY, '▶', () => { this.touchDirections.right = true; }, () => { this.touchDirections.right = false; });
-    addButton(GAME_WIDTH - 205, baseY, 'J', () => this.attack());
+    addButton(GAME_WIDTH - 255, baseY, 'J', () => this.attack());
+    addButton(GAME_WIDTH - 165, baseY, 'H', () => this.useTonic());
     addButton(GAME_WIDTH - 115, baseY, 'D', () => this.dodge());
     addButton(GAME_WIDTH - 45, baseY - 94, 'E', () => this.interact());
 
@@ -201,7 +206,7 @@ export class WorldScene extends Phaser.Scene {
       throw new Error('Keyboard input is unavailable.');
     }
     this.cursors = keyboard.createCursorKeys();
-    this.keys = keyboard.addKeys('W,A,S,D,E,J,I,SPACE') as typeof this.keys;
+    this.keys = keyboard.addKeys('W,A,S,D,E,J,H,I,SPACE') as typeof this.keys;
     keyboard.on('keydown-ESC', () => {
       if (this.dialogueOpen) {
         this.closeDialogue();
@@ -285,7 +290,7 @@ export class WorldScene extends Phaser.Scene {
     } else if (enemyNearby) {
       this.promptText.setText('J  /  ATTACK THE HOLLOWED');
     } else {
-      this.promptText.setText('WASD MOVE  •  J ATTACK  •  SPACE DODGE  •  E INTERACT  •  I INVENTORY');
+      this.promptText.setText('WASD MOVE  •  J ATTACK  •  H TONIC  •  SPACE DODGE  •  E INTERACT  •  I INVENTORY');
     }
   }
 
@@ -481,6 +486,22 @@ export class WorldScene extends Phaser.Scene {
     this.updateHealthDisplay();
   }
 
+  private useTonic(): void {
+    const maxHealth = this.getPlayerStats().maxHealth;
+    if (this.playerHealth >= maxHealth) {
+      this.statusText.setText('Your vitality is already full.');
+      return;
+    }
+    if (!this.inventory.remove('minor_tonic', 1)) {
+      this.statusText.setText('You have no Minor Tonics.');
+      return;
+    }
+    this.playerHealth = Math.min(maxHealth, this.playerHealth + 2);
+    this.updateHealthDisplay();
+    this.statusText.setText('You use a Minor Tonic and restore 2 vitality.');
+    this.saveGame();
+  }
+
   private toggleInventory(): void {
     if (this.inventoryOpen) {
       this.inventoryPanel.forEach((object) => object.destroy());
@@ -507,7 +528,7 @@ export class WorldScene extends Phaser.Scene {
     const armor = equipped.armor?.name ?? 'None';
     const accessory = equipped.accessory?.name ?? 'None';
     const content = this.add.text(78, 82,
-      `WANDERER'S PACK\\n\\nINVENTORY  (${stacks.length}/${this.inventory.capacity} slots)\\n${itemLines}\\n\\nEQUIPMENT\\nWeapon: ${weapon}\\nArmor: ${armor}\\nAccessory: ${accessory}\\n\\nCHARACTER\\nLevel: ${this.progression.getState().level}\\nXP: ${this.progression.getState().experience}/${ProgressionSystem.experienceToNextLevel(this.progression.getState().level)}\\nHealth: ${this.playerHealth}/${stats.maxHealth}\\nAttack: ${stats.attack}   Defense: ${stats.defense}\\n\\nPress I or ESC to close`,
+      `WANDERER'S PACK\\n\\nINVENTORY  (${stacks.length}/${this.inventory.capacity} slots)\\n${itemLines}\\n\\nEQUIPMENT\\nWeapon: ${weapon}\\nArmor: ${armor}\\nAccessory: ${accessory}\\n\\nCHARACTER\\nLevel: ${this.progression.getState().level}\\nXP: ${this.progression.getState().experience}/${ProgressionSystem.experienceToNextLevel(this.progression.getState().level)}\\nHealth: ${this.playerHealth}/${stats.maxHealth}\\nAttack: ${stats.attack}   Defense: ${stats.defense}\\n\\nPress H to use a Minor Tonic  •  I or ESC to close`,
       { fontFamily: 'monospace', fontSize: '13px', color: '#e4d6c4', lineSpacing: 5 },
     ).setScrollFactor(0).setDepth(251);
     this.inventoryPanel = [panel, content];
@@ -518,7 +539,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private updateHealthDisplay(): void {
-    this.statusText.setText(`ASHEN HOLLOW  /  THE AWAKENING     HP ${this.playerHealth}/5`);
+    this.statusText.setText(`ASHEN HOLLOW  /  THE AWAKENING     HP ${this.playerHealth}/${this.getPlayerStats().maxHealth}`);
   }
 
   private createObstacles(): void {
