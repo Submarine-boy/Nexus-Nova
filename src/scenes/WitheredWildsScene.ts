@@ -261,6 +261,7 @@ export class WitheredWildsScene extends Phaser.Scene {
       } else if (!this.progress.herbQuestAccepted) {
         this.progress.herbQuestAccepted = true;
         this.saveProgress();
+        this.refreshObjective();
         this.showDialogue('ELOWEN, THE HERBALIST', '“I tend the old waygarden. The Hollow has spoiled my stores. Gather three patches of moonmoss from the southern trail. Take only what you need, and I will prepare a remedy for the travellers.”');
       } else if (this.progress.herbsFound.length >= 3) {
         this.progress.herbQuestComplete = true;
@@ -279,6 +280,7 @@ export class WitheredWildsScene extends Phaser.Scene {
       } else if (!this.progress.bellQuestAccepted) {
         this.progress.bellQuestAccepted = true;
         this.saveProgress();
+        this.refreshObjective();
         this.showDialogue('BRAM, THE FERRYMAN', '“The old waybell fell somewhere near the eastern bank. Without it, people avoid the ford after dusk. Find it for me. Its sound used to guide everyone home.”');
       } else if (this.progress.bellFound) {
         this.progress.bellQuestComplete = true;
@@ -297,6 +299,7 @@ export class WitheredWildsScene extends Phaser.Scene {
       } else if (!this.progress.shrineQuestAccepted) {
         this.progress.shrineQuestAccepted = true;
         this.saveProgress();
+        this.refreshObjective();
         this.showDialogue('ILYRA, THE LANTERN KEEPER', '“I keep the little shrines along this road. Their lights are fading. Visit all three and wake their lantern stones. No prayer is needed—just a steady hand and a little patience.”');
       } else if (this.progress.shrinesLit.length >= 3) {
         this.progress.shrineQuestComplete = true;
