@@ -472,6 +472,8 @@ export class WorldScene extends Phaser.Scene {
     );
     this.playerHealth = Math.max(0, Math.min(save.player.health, this.getPlayerStats().maxHealth));
     this.inventory.restore(save.inventory);
+    if (this.inventory.count('rusted_blade') === 0) this.inventory.add('rusted_blade', 1);
+    if (this.inventory.count('ash_coat') === 0) this.inventory.add('ash_coat', 1);
     this.equipment.restore(save.equipment);
     this.progression.restore(save.progression);
     this.quest.restore(save.quest.status, save.quest.targetDefeated);
@@ -600,6 +602,7 @@ export class WorldScene extends Phaser.Scene {
         if (!definition) return;
         if (isEquipped) this.equipment.unequip(definition.slot);
         else this.equipment.equip(definition);
+        this.playerHealth = Math.min(this.playerHealth, this.getPlayerStats().maxHealth);
         this.updateHealthDisplay();
         this.saveGame();
         this.renderInventoryPanel();
