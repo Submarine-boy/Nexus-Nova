@@ -13,6 +13,7 @@ export class WitheredWildsScene extends Phaser.Scene {
   private prompt!: Phaser.GameObjects.Text;
   private dialogueOpen = false;
   private dialogueObjects: Phaser.GameObjects.GameObject[] = [];
+  private touchDirections = { up: false, down: false, left: false, right: false };
   private readonly speed = 165;
 
   constructor() {
@@ -47,23 +48,25 @@ export class WitheredWildsScene extends Phaser.Scene {
         backgroundColor: '#100f16dd', padding: { x: 10, y: 6 },
       }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(100);
 
+    this.createTouchControls();
+
     keyboard.on('keydown-ESC', () => {
       if (this.dialogueOpen) this.closeDialogue();
       else this.scene.start('WorldScene');
     });
   }
 
-  update(): void {
+  update(_time: number, delta: number): void {
     if (this.dialogueOpen) return;
-    const left = this.cursors.left.isDown || this.keys.A.isDown;
-    const right = this.cursors.right.isDown || this.keys.D.isDown;
-    const up = this.cursors.up.isDown || this.keys.W.isDown;
-    const down = this.cursors.down.isDown || this.keys.S.isDown;
+    const left = this.cursors.left.isDown || this.keys.A.isDown || this.touchDirections.left;
+    const right = this.cursors.right.isDown || this.keys.D.isDown || this.touchDirections.right;
+    const up = this.cursors.up.isDown || this.keys.W.isDown || this.touchDirections.up;
+    const down = this.cursors.down.isDown || this.keys.S.isDown || this.touchDirections.down;
     const direction = new Phaser.Math.Vector2(Number(right) - Number(left), Number(down) - Number(up));
     if (direction.lengthSq() > 0) {
       direction.normalize();
-      this.player.x = Phaser.Math.Clamp(this.player.x + direction.x * this.speed / 60, 32, WORLD_WIDTH - 32);
-      this.player.y = Phaser.Math.Clamp(this.player.y + direction.y * this.speed / 60, 60, GAME_HEIGHT - 55);
+      this.player.x = Phaser.Math.Clamp(this.player.x + direction.x * this.speed * delta / 1000, 32, WORLD_WIDTH - 32);
+      this.player.y = Phaser.Math.Clamp(this.player.y + direction.y * this.speed * delta / 1000, 60, GAME_HEIGHT - 55);
     }
 
     const shrineNearby = Phaser.Math.Distance.Between(this.player.x, this.player.y, SHRINE.x, SHRINE.y) < 76;
@@ -74,12 +77,43 @@ export class WitheredWildsScene extends Phaser.Scene {
       : 'WASD / ARROWS MOVE  •  E INTERACT  •  ESC RETURN TO ASHEN HOLLOW');
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
-      if (exitNearby) {
-        this.scene.start('WorldScene');
-      } else if (shrineNearby) {
-        this.showDialogue();
-      }
+      this.interact(exitNearby, shrineNearby);
     }
+  }
+
+  private createTouchControls(): void {
+    const controls = this.add.container(0, 0).setDepth(150).setScrollFactor(0);
+    const addButton = (x: number, y: number, label: string, onDown: () => void, onUp: () => void = () => undefined): void => {
+      const background = this.add.rectangle(x, y, 64, 64, 0x241b25, 0.78).setStrokeStyle(2, 0x9a7880, 0.8);
+      const text = this.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '23px', color: '#f0e4d4' }).setOrigin(0.5);
+      const hitArea = this.add.zone(x, y, 64, 64).setInteractive();
+      hitArea.on('pointerdown', onDown);
+      hitArea.on('pointerup', onUp);
+      hitArea.on('pointerout', onUp);
+      controls.add([background, text, hitArea]);
+    };
+    const baseY = GAME_HEIGHT - 82;
+    addButton(80, baseY - 42, '▲', () => { this.touchDirections.up = true; }, () => { this.touchDirections.up = false; });
+    addButton(80, baseY + 42, '▼', () => { this.touchDirections.down = true; }, () => { this.touchDirections.down = false; });
+    addButton(38, baseY, '◀', () => { this.touchDirections.left = true; }, () => { this.touchDirections.left = false; });
+    addButton(122, baseY, '▶', () => { this.touchDirections.right = true; }, () => { this.touchDirections.right = false; });
+    addButton(GAME_WIDTH - 58, baseY, 'E', () => this.interact(
+      Phaser.Math.Distance.Between(this.player.x, this.player.y, EXIT.x, EXIT.y) < 70,
+      Phaser.Math.Distance.Between(this.player.x, this.player.y, SHRINE.x, SHRINE.y) < 76,
+    ));
+    controls.setVisible(this.scale.displaySize.width < 720);
+    this.scale.on('resize', () => controls.setVisible(this.scale.displaySize.width < 720));
+    this.input.on('pointerup', () => {
+      this.touchDirections = { up: false, down: false, left: false, right: false };
+    });
+    this.input.on('gameout', () => {
+      this.touchDirections = { up: false, down: false, left: false, right: false };
+    });
+  }
+
+  private interact(exitNearby: boolean, shrineNearby: boolean): void {
+    if (exitNearby) this.scene.start('WorldScene');
+    else if (shrineNearby && !this.dialogueOpen) this.showDialogue();
   }
 
   private drawEnvironment(): void {
