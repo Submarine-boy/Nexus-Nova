@@ -20,6 +20,15 @@ interface WildsProgress {
   cairnAwakened: boolean;
   guardianDefeated: boolean;
   loreFound: boolean;
+  herbQuestAccepted: boolean;
+  herbsFound: number[];
+  herbQuestComplete: boolean;
+  bellQuestAccepted: boolean;
+  bellFound: boolean;
+  bellQuestComplete: boolean;
+  shrineQuestAccepted: boolean;
+  shrinesLit: number[];
+  shrineQuestComplete: boolean;
 }
 
 const EMPTY_PROGRESS: WildsProgress = {
@@ -27,6 +36,15 @@ const EMPTY_PROGRESS: WildsProgress = {
   cairnAwakened: false,
   guardianDefeated: false,
   loreFound: false,
+  herbQuestAccepted: false,
+  herbsFound: [],
+  herbQuestComplete: false,
+  bellQuestAccepted: false,
+  bellFound: false,
+  bellQuestComplete: false,
+  shrineQuestAccepted: false,
+  shrinesLit: [],
+  shrineQuestComplete: false,
 };
 
 export class WitheredWildsScene extends Phaser.Scene {
@@ -34,6 +52,7 @@ export class WitheredWildsScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keys!: Record<'W' | 'A' | 'S' | 'D' | 'E' | 'J', Phaser.Input.Keyboard.Key>;
   private objective!: Phaser.GameObjects.Text;
+  private sideObjective!: Phaser.GameObjects.Text;
   private prompt!: Phaser.GameObjects.Text;
   private dialogueOpen = false;
   private dialogueObjects: Phaser.GameObjects.GameObject[] = [];
@@ -48,7 +67,6 @@ export class WitheredWildsScene extends Phaser.Scene {
   private nextEnemyStrikeAt = 0;
   private facing = new Phaser.Math.Vector2(1, 0);
   private messageText?: Phaser.GameObjects.Text;
-  private sideNpcs: Array<{ id: 'elowen' | 'bram' | 'ilyra'; point: Phaser.Math.Vector2; sprite: Phaser.GameObjects.Sprite }> = [];
   private herbMarkers: Phaser.GameObjects.Arc[] = [];
   private bellMarker?: Phaser.GameObjects.Arc;
   private shrineMarkers: Phaser.GameObjects.Arc[] = [];
