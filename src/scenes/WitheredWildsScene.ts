@@ -91,6 +91,7 @@ export class WitheredWildsScene extends Phaser.Scene {
     }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(100);
 
     this.createEncounters();
+    this.createSideQuestContent();
     this.createTouchControls();
     this.refreshObjective();
 
@@ -150,6 +151,34 @@ export class WitheredWildsScene extends Phaser.Scene {
 
   private scoutMarker?: Phaser.GameObjects.Sprite;
 
+  private createSideQuestContent(): void {
+    const addNpc = (point: Phaser.Math.Vector2, tint: number, label: string): void => {
+      this.add.sprite(point.x, point.y, 'villager').setTint(tint).setDepth(8);
+      this.add.text(point.x, point.y + 25, label, {
+        fontFamily: 'monospace', fontSize: '9px', color: '#d7c6a9',
+        backgroundColor: '#17151acc', padding: { x: 4, y: 2 },
+      }).setOrigin(0.5).setDepth(8);
+    };
+    addNpc(ELOWEN, 0x8da77d, 'ELOWEN  /  HERBALIST');
+    addNpc(BRAM, 0xb28a65, 'BRAM  /  FERRYMAN');
+    addNpc(ILYRA, 0x9a9bc4, 'ILYRA  /  LANTERN KEEPER');
+
+    HERB_SPOTS.forEach((point, index) => {
+      const marker = this.add.circle(point.x, point.y, 9, 0x9dbb78, 1).setStrokeStyle(2, 0xe0d3a0).setDepth(6);
+      marker.setVisible(!this.progress.herbsFound.includes(index));
+      this.herbMarkers.push(marker);
+    });
+    this.bellMarker = this.add.circle(BELL_SPOT.x, BELL_SPOT.y, 10, 0xb98d54, 1)
+      .setStrokeStyle(2, 0xe6c98d).setDepth(6);
+    this.bellMarker.setVisible(!this.progress.bellFound);
+
+    SHRINE_SPOTS.forEach((point, index) => {
+      const marker = this.add.circle(point.x, point.y, 14, 0x514b61, 1).setStrokeStyle(3, 0x9c8ba9).setDepth(6);
+      if (this.progress.shrinesLit.includes(index)) marker.setFillStyle(0xe6c98d, 1);
+      this.shrineMarkers.push(marker);
+    });
+  }
+
   private updateEnemies(delta: number): void {
     const targets = [...this.enemies, ...(this.guardian?.visible ? [this.guardian] : [])];
     for (const enemy of targets) {
@@ -207,8 +236,63 @@ export class WitheredWildsScene extends Phaser.Scene {
       this.scene.start('WorldScene');
       return;
     }
+
+    if (distance(ELOWEN) < 90) {
+      if (this.progress.herbQuestComplete) {
+        this.showDialogue('ELOWEN, THE HERBALIST', '“The remedy is ready for travellers. You have helped this little waygarden survive another season. The trail-note I gave you marks a quieter path through the trees.”');
+      } else if (!this.progress.herbQuestAccepted) {
+        this.progress.herbQuestAccepted = true;
+        this.saveProgress();
+        this.showDialogue('ELOWEN, THE HERBALIST', '“I tend the old waygarden. The Hollow has spoiled my stores. Gather three patches of moonmoss from the southern trail. Take only what you need, and I will prepare a remedy for the travellers.”');
+      } else if (this.progress.herbsFound.length >= 3) {
+        this.progress.herbQuestComplete = true;
+        this.saveProgress();
+        this.refreshObjective();
+        this.showDialogue('ELOWEN, THE HERBALIST', '“Three sprigs, and not a root harmed. Thank you. The remedy is ready for anyone passing through. I have marked a safer footpath for your journey.”');
+      } else {
+        this.showDialogue('ELOWEN, THE HERBALIST', `“The southern trail still holds moonmoss. You have found ${this.progress.herbsFound.length} of the three sprigs.”`);
+      }
+      return;
+    }
+
+    if (distance(BRAM) < 90) {
+      if (this.progress.bellQuestComplete) {
+        this.showDialogue('BRAM, THE FERRYMAN', '“The waybell rings again. Travellers can find the ford even in this fog. If you hear it from the road, you are never truly lost.”');
+      } else if (!this.progress.bellQuestAccepted) {
+        this.progress.bellQuestAccepted = true;
+        this.saveProgress();
+        this.showDialogue('BRAM, THE FERRYMAN', '“The old waybell fell somewhere near the eastern bank. Without it, people avoid the ford after dusk. Find it for me. Its sound used to guide everyone home.”');
+      } else if (this.progress.bellFound) {
+        this.progress.bellQuestComplete = true;
+        this.saveProgress();
+        this.refreshObjective();
+        this.showDialogue('BRAM, THE FERRYMAN', '“There it is! That little bell has guided more lives than any grand monument. You have my thanks—the ford is safe to cross again.”');
+      } else {
+        this.showDialogue('BRAM, THE FERRYMAN', '“Look along the eastern bank. The bell is small, but its bronze catches the light.”');
+      }
+      return;
+    }
+
+    if (distance(ILYRA) < 90) {
+      if (this.progress.shrineQuestComplete) {
+        this.showDialogue('ILYRA, THE LANTERN KEEPER', '“Three lights now answer one another. The old road remembers its way. You have done more than you know.”');
+      } else if (!this.progress.shrineQuestAccepted) {
+        this.progress.shrineQuestAccepted = true;
+        this.saveProgress();
+        this.showDialogue('ILYRA, THE LANTERN KEEPER', '“I keep the little shrines along this road. Their lights are fading. Visit all three and wake their lantern stones. No prayer is needed—just a steady hand and a little patience.”');
+      } else if (this.progress.shrinesLit.length >= 3) {
+        this.progress.shrineQuestComplete = true;
+        this.saveProgress();
+        this.refreshObjective();
+        this.showDialogue('ILYRA, THE LANTERN KEEPER', '“Look—the lights are answering each other again. The forest is not kind, but it need not be cruel. Take this old verse; it remembers the first keepers of the boundary.”');
+      } else {
+        this.showDialogue('ILYRA, THE LANTERN KEEPER', `“The shrines are scattered along the old paths. You have awakened ${this.progress.shrinesLit.length} of the three lights.”`);
+      }
+      return;
+    }
+
     if (this.scoutMarker?.active && distance(TOVAN) < 82) {
-      this.showDialogue('TOVAN REED', '“I thought the forest had swallowed me. The creatures kept circling the old stones, as if they were waiting for a signal. I can make my way back now. Follow the stream east. Something is calling from beneath it.”');
+      this.showDialogue('TOVAN REED', '“I thought the forest had swallowed me. The creatures kept circling the old stones, as if waiting for a signal. Follow the stream east. Something is calling from beneath it.”');
       this.progress.scoutRescued = true;
       this.scoutMarker.destroy();
       this.scoutMarker = undefined;
@@ -216,6 +300,38 @@ export class WitheredWildsScene extends Phaser.Scene {
       this.refreshObjective();
       return;
     }
+
+    const herbIndex = HERB_SPOTS.findIndex((point, index) =>
+      distance(point) < 58 && this.progress.herbQuestAccepted && !this.progress.herbsFound.includes(index));
+    if (herbIndex >= 0) {
+      this.progress.herbsFound.push(herbIndex);
+      this.herbMarkers[herbIndex]?.setVisible(false);
+      this.saveProgress();
+      this.refreshObjective();
+      this.showMessage(`Moonmoss gathered: ${this.progress.herbsFound.length}/3`);
+      return;
+    }
+
+    if (distance(BELL_SPOT) < 60 && this.progress.bellQuestAccepted && !this.progress.bellFound) {
+      this.progress.bellFound = true;
+      this.bellMarker?.setVisible(false);
+      this.saveProgress();
+      this.refreshObjective();
+      this.showMessage('You found the old waybell. Return it to Bram.');
+      return;
+    }
+
+    const shrineIndex = SHRINE_SPOTS.findIndex((point, index) =>
+      distance(point) < 72 && this.progress.shrineQuestAccepted && !this.progress.shrinesLit.includes(index));
+    if (shrineIndex >= 0) {
+      this.progress.shrinesLit.push(shrineIndex);
+      this.shrineMarkers[shrineIndex]?.setFillStyle(0xe6c98d, 1);
+      this.saveProgress();
+      this.refreshObjective();
+      this.showMessage(`Wayshrine awakened: ${this.progress.shrinesLit.length}/3`);
+      return;
+    }
+
     if (distance(CAIRN) < 82 && !this.progress.cairnAwakened) {
       if (!this.progress.scoutRescued) {
         this.showDialogue('THE WHISPERING CAIRN', 'The stone is cold. A narrow inscription warns: “The marker answers only when the lost have been found.” Find the missing scout first.');
@@ -225,20 +341,23 @@ export class WitheredWildsScene extends Phaser.Scene {
       this.enemies.forEach(enemy => enemy.destroy());
       this.enemies = [];
       this.saveProgress();
-      this.showDialogue('THE WHISPERING CAIRN', 'The First Spark touches the stone. A memory unfolds: robed figures stand around a vast ring beneath the earth. One voice says, “The Nexus was built to hold the boundary, not to hold the dead.” The vision fades. A guardian stirs along the eastern road.');
+      this.showDialogue('THE WHISPERING CAIRN', 'The First Spark touches the stone. A memory unfolds: robed figures stand around a vast ring beneath the earth. One voice says, “The Nexus was built to hold the boundary, not to hold the dead.” A guardian stirs along the eastern road.');
       this.refreshObjective();
       return;
     }
+
     if (distance(new Phaser.Math.Vector2(420, 160)) < 75 && !this.progress.loreFound) {
       this.progress.loreFound = true;
       this.saveProgress();
       this.showDialogue('WEATHERED INSCRIPTION', '“When the stream runs black, do not follow the water. Follow what the water remembers.” The carving bears the mark of the First Concord.');
       return;
     }
+
     if (this.progress.guardianDefeated && distance(new Phaser.Math.Vector2(1515, 450)) < 100) {
       this.showDialogue('THE SUNKEN ARCHIVES', 'Beyond the sealed arch, steps descend beneath the earth. The entrance is open, but the Archives are not yet part of this playable build. Your discovery has been recorded.');
       return;
     }
+
     if (distance(CAIRN) < 82 && this.progress.cairnAwakened) {
       this.showDialogue('THE WHISPERING CAIRN', 'The stone is quiet now. Its memory points east, toward the guardian and the buried entrance.');
     }
@@ -434,10 +553,20 @@ export class WitheredWildsScene extends Phaser.Scene {
       if (parsed && typeof parsed === 'object') {
         const value = parsed as Partial<WildsProgress>;
         this.progress = {
+          ...EMPTY_PROGRESS,
           scoutRescued: value.scoutRescued === true,
           cairnAwakened: value.cairnAwakened === true,
           guardianDefeated: value.guardianDefeated === true,
           loreFound: value.loreFound === true,
+          herbQuestAccepted: value.herbQuestAccepted === true,
+          herbsFound: Array.isArray(value.herbsFound) ? value.herbsFound.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 3) : [],
+          herbQuestComplete: value.herbQuestComplete === true,
+          bellQuestAccepted: value.bellQuestAccepted === true,
+          bellFound: value.bellFound === true,
+          bellQuestComplete: value.bellQuestComplete === true,
+          shrineQuestAccepted: value.shrineQuestAccepted === true,
+          shrinesLit: Array.isArray(value.shrinesLit) ? value.shrinesLit.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 3) : [],
+          shrineQuestComplete: value.shrineQuestComplete === true,
         };
       }
     } catch {
