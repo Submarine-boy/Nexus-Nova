@@ -228,7 +228,7 @@ export class WitheredWildsScene extends Phaser.Scene {
   }
 
   private updateEnemies(delta: number): void {
-    const targets = [...this.enemies, ...(this.guardian?.visible ? [this.guardian] : [])];
+    const targets = [...this.enemies, ...(this.guardian?.visible && this.guardianPreparationComplete() ? [this.guardian] : [])];
     for (const enemy of targets) {
       const distance = Phaser.Math.Distance.Between(this.player.x, this.player.y, enemy.x, enemy.y);
       const isGuardian = enemy === this.guardian;
@@ -274,8 +274,6 @@ export class WitheredWildsScene extends Phaser.Scene {
     else if (saltIndex >= 0) this.prompt.setText('E  /  GATHER EMBER-SALT');
     else if (wardIndex >= 0) this.prompt.setText('E  /  RESTORE WARDING SIGIL');
     else if (near(CAIRN, 82)) this.prompt.setText('E  /  EXAMINE THE WHISPERING CAIRN');
-    else if (this.progress.guardianPrepStarted && !this.guardianPreparationComplete() && this.SALT_SPOTS.some((point, index) => near(point, 55) && !this.progress.saltsFound.includes(index))) this.prompt.setText('E  /  GATHER ASHEN SALT');
-    else if (this.progress.guardianPrepStarted && !this.guardianPreparationComplete() && this.WARD_SPOTS.some((point, index) => near(point, 60) && !this.progress.wardsRestored.includes(index))) this.prompt.setText('E  /  RESTORE WARDING SIGIL');
     else if (near(GUARDIAN, 95) && !this.progress.guardianDefeated) this.prompt.setText(this.guardianPreparationComplete() ? 'J  /  FACE THE ASHEN GUARDIAN' : 'PREPARATION REQUIRED  /  GATHER BOSS RESOURCES');
     else if (this.progress.guardianDefeated && near(new Phaser.Math.Vector2(1515, 450), 100)) this.prompt.setText('E  /  ENTER THE SUNKEN ARCHIVES');
     else if (!this.progress.loreFound && near(new Phaser.Math.Vector2(420, 160), 75)) this.prompt.setText('E  /  READ THE WEATHERED INSCRIPTION');
@@ -687,7 +685,7 @@ export class WitheredWildsScene extends Phaser.Scene {
           saltDraughtReady: value.saltDraughtReady === true,
           wardsQuestStarted: value.wardsQuestStarted === true,
           guardianReady: value.guardianReady === true,
-        } as WildsProgress & { saltDraughtReady: boolean; wardsQuestStarted: boolean; guardianReady: boolean };
+        };
 
       }
     } catch {
