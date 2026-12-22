@@ -83,7 +83,7 @@ export class WitheredWildsScene extends Phaser.Scene {
   private bellMarker?: Phaser.GameObjects.Arc;
   private shrineMarkers: Phaser.GameObjects.Arc[] = [];
   private saltMarkers: Phaser.GameObjects.Arc[] = [];
-  private wardMarkers: Phaser.GameObjects.Arc[] = [];
+  private wardMarkers: Phaser.GameObjects.Star[] = [];
   private readonly SALT_SPOTS = [new Phaser.Math.Vector2(720, 570), new Phaser.Math.Vector2(820, 170)];
   private readonly WARD_SPOTS = [new Phaser.Math.Vector2(1030, 250), new Phaser.Math.Vector2(1130, 680), new Phaser.Math.Vector2(1450, 260)];
 
