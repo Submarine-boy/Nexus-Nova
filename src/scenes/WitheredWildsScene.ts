@@ -42,7 +42,6 @@ export class WitheredWildsScene extends Phaser.Scene {
   private nextEnemyStrikeAt = 0;
   private facing = new Phaser.Math.Vector2(1, 0);
   private messageText?: Phaser.GameObjects.Text;
-  private branchLore?: Phaser.GameObjects.Container;
 
   constructor() {
     super('WitheredWildsScene');
@@ -308,7 +307,7 @@ export class WitheredWildsScene extends Phaser.Scene {
     graphics.fillRect(1480, 385, 85, 130);
     graphics.lineStyle(5, 0x75505b, 1);
     graphics.strokeRect(1480, 385, 85, 130);
-    this.add.text(1522, 535, 'SUN​​KEN ARCHIVES', {
+    this.add.text(1522, 535, 'SUNKEN ARCHIVES', {
       fontFamily: 'monospace', fontSize: '10px', color: '#c5a28f',
     }).setOrigin(0.5);
 
