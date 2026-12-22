@@ -1,7 +1,7 @@
 # Prototype Status
 
-**Milestone:** Ashen Hollow — playable RPG systems integration  
-**Status:** Inventory, quest rewards and local save/load connected; CI validation pending for this integration
+**Milestone:** Ashen Hollow to Withered Wilds — playable story expansion  
+**Status:** Equipment selection, collectible quest drop and second story area implemented; CI validation pending
 
 ## Implemented
 
@@ -17,8 +17,9 @@
 - XP and level progression with overflow carry-over.
 - Versioned save-data schema with validation and a storage adapter.
 - In-game inventory panel, opened with **I**, showing items, equipment, level, XP and derived stats.
-- Completion reward for **The Awakening**: Wanderer Blade, Ash Fragment and 75 XP.
-- The Wanderer Blade is equipped automatically and increases attack.
+- Completion reward for **The Awakening**: Wanderer Blade and 75 XP.
+- The Hollowed leaves an Ash Fragment pickup that the player must collect separately.
+- Starter equipment includes a Rusted Blade and Ash Coat; equipment can be equipped or unequipped directly from the inventory panel.
 - Two starter Minor Tonics are provided; **H** consumes one to restore 2 vitality, up to the current maximum.
 - The quick-use tonic action is available from keyboard and the mobile touch controls.
 - Browser localStorage save/load for player position, health, quest state, inventory, equipment and progression.
@@ -40,17 +41,16 @@
 
 ## Current limitations
 
-- The inventory screen is currently a read-only overview; consumables can be used with the H quick-use action, while equipment swapping and drag/drop are future work.
+- Inventory equipment rows are clickable to equip or unequip weapons and armor. Consumables use the H quick-use action; drag-and-drop remains future work.
 - Save data is local to the current browser and device; there are no accounts or cloud saves.
-- The current slice has one NPC, one enemy encounter and one opening quest.
+- The current story slice has one NPC, one enemy encounter, one opening quest and the first explorable area of the Withered Wilds.
 - Character and environment graphics are temporary prototype art, not final pixel art.
 - Combat still needs animation states, balancing, and a polished dodge/invulnerability model.
 - The save format is versioned; migration tooling will be needed if the schema changes in a future release.
 
 ## Next implementation targets
 
-1. Add usable consumables and interactive equipment changes.
-2. Add a collectible pickup interaction and make the opening quest reward visible in the world.
-3. Expand Ashen Hollow with story scenes, NPC dialogue and a clear route into the Withered Wilds.
-4. Add a proper pixel-art tileset and character sprite animations.
-5. Validate the browser experience on desktop and mobile.
+1. Expand the Withered Wilds with its first enemy encounter, branching paths and the next main-story objective.
+2. Add more NPCs, side quests and discoverable lore without displacing the main storyline.
+3. Add a proper pixel-art tileset and character sprite animations.
+4. Validate the browser experience on desktop and mobile.
