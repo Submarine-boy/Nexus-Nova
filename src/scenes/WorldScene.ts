@@ -314,7 +314,11 @@ export class WorldScene extends Phaser.Scene {
     if (this.ashPickup?.active && Phaser.Math.Distance.Between(
       this.player.x, this.player.y, this.enemy.x, this.enemy.y,
     ) < 72) {
-      this.inventory.add('ash_fragment', 1);
+      const overflow = this.inventory.add('ash_fragment', 1);
+      if (overflow > 0) {
+        this.statusText.setText('Your pack is full. Make room before collecting the Ash Fragment.');
+        return;
+      }
       this.ashPickup.destroy();
       this.ashPickup = undefined;
       this.statusText.setText('Ash Fragment collected. Its warmth fades in your hand.');
