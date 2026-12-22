@@ -1,7 +1,7 @@
 # Prototype Status
 
 **Milestone:** Ashen Hollow to Withered Wilds — playable story expansion  
-**Status:** Equipment selection, collectible quest drop and second story area implemented; CI validation pending
+**Status:** Ashen Hollow settlement side quests and Withered Wilds NPC quests implemented; automated CI verification pending for the latest commit
 
 ## Implemented
 
@@ -43,7 +43,7 @@
 
 - Inventory equipment rows are clickable to equip or unequip weapons and armor. Consumables use the H quick-use action; drag-and-drop remains future work.
 - Save data is local to the current browser and device; there are no accounts or cloud saves.
-- The current story slice has one NPC, one enemy encounter, one opening quest and the first explorable area of the Withered Wilds.
+- Ashen Hollow now includes Elder Mara, Fenna Holt, Oren Pike and Jory, alongside the opening main quest and the first explorable area of the Withered Wilds.
 - Character and environment graphics are temporary prototype art, not final pixel art.
 - Combat still needs animation states, balancing, and a polished dodge/invulnerability model.
 - The save format is versioned; migration tooling will be needed if the schema changes in a future release.
@@ -91,4 +91,17 @@ The three side quests have separate acceptance, objective and completion states 
 
 The narrative bible now contains an 18-quest catalogue and a wider regional NPC roster spanning Ashen Hollow, the Withered Wilds, the Sunken Archives and the Hollow Crown. Only the three Withered Wilds quests listed above are implemented in this milestone; the other quests and characters remain planned content.
 
-**Current limitations:** NPCs use temporary villager sprites; side-quest rewards are currently narrative acknowledgements rather than integrated inventory items. Browser playtesting and CI validation are still required.
+**Current limitations:** NPCs use temporary villager sprites; side-quest rewards are currently narrative acknowledgements rather than integrated inventory items. Browser playtesting is still required.
+
+
+## Ashen Hollow settlement expansion
+
+Ashen Hollow now has three additional named residents with optional questlines, separate from the central story:
+
+- **Fenna Holt — “Bread for the Road”:** gather two grain bundles so she can feed families sheltering near the village well.
+- **Oren Pike — “A Roof Before Rain”:** recover two lengths of timber to help repair storm-damaged homes.
+- **Jory — “Jory's Strange Stones”:** find three unusual stones near the old boundary markers; their shared whisper foreshadows the First Spark and the First Concord.
+
+The residents have individual dialogue for quest acceptance, active progress and completion. Resource locations are placed around the settlement and progress is persisted in browser localStorage under a dedicated side-quest key. A separate Ashen Hollow side-story HUD keeps these optional objectives distinct from the main quest.
+
+These are three additional playable side quests, bringing the current implemented side-quest count to six across Ashen Hollow and the Withered Wilds. The wider 18-quest catalogue in [MAIN_STORYLINE.md](./MAIN_STORYLINE.md) remains a mix of implemented and planned content; it is not all playable yet.
