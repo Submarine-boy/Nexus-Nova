@@ -11,17 +11,6 @@ export class BootScene extends Phaser.Scene {
   }
 
   private createTextures(): void {
-    const ground = this.make.graphics({ x: 0, y: 0 });
-    ground.fillStyle(0x292b2a, 1);
-    ground.fillRect(0, 0, 32, 32);
-    ground.fillStyle(0x30332e, 1);
-    ground.fillRect(2, 3, 5, 3);
-    ground.fillRect(19, 18, 7, 4);
-    ground.fillStyle(0x242725, 1);
-    ground.fillRect(11, 23, 3, 2);
-    ground.generateTexture('ground-tile', 32, 32);
-    ground.destroy();
-
     const player = this.make.graphics({ x: 0, y: 0 });
     player.fillStyle(0x17151d, 1);
     player.fillRect(5, 2, 14, 20);
@@ -55,5 +44,11 @@ export class BootScene extends Phaser.Scene {
     enemy.fillRect(16, 8, 3, 3);
     enemy.generateTexture('hollowed', 26, 26);
     enemy.destroy();
+
+    const blocker = this.make.graphics({ x: 0, y: 0 });
+    blocker.fillStyle(0xffffff, 1);
+    blocker.fillRect(0, 0, 8, 8);
+    blocker.generateTexture('blocker', 8, 8);
+    blocker.destroy();
   }
 }
