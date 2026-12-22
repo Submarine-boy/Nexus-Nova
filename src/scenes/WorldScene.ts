@@ -20,6 +20,10 @@ export class WorldScene extends Phaser.Scene {
   private statusText!: Phaser.GameObjects.Text;
   private objectiveText!: Phaser.GameObjects.Text;
   private promptText!: Phaser.GameObjects.Text;
+  private settlementQuestText!: Phaser.GameObjects.Text;
+  private settlementProgress = { breadAccepted: false, grainFound: 0, breadComplete: false, roofAccepted: false, timberFound: 0, roofComplete: false, stonesAccepted: false, stonesFound: 0, stonesComplete: false };
+  private settlementNpcs: { id: 'fenna' | 'oren' | 'jory'; x: number; y: number; name: string }[] = [];
+  private settlementPickups: { id: 'grain' | 'timber' | 'stone'; x: number; y: number; sprite: Phaser.GameObjects.Container; collected: boolean }[] = [];
   private quest = new QuestSystem();
   private inventory = new InventorySystem(STARTER_ITEMS, 20);
   private equipment = new EquipmentSystem();
@@ -52,6 +56,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawWorld();
     this.createObstacles();
     this.createActors();
+    this.createSettlementContent();
     this.createInterface();
     this.configureCamera();
     this.configureInput();
@@ -151,6 +156,8 @@ export class WorldScene extends Phaser.Scene {
       padding: { x: 8, y: 6 },
     }).setOrigin(0, 1).setScrollFactor(0).setDepth(100);
     this.updateHealthDisplay();
+    this.settlementQuestText = this.add.text(16, 70, '', { fontFamily: 'monospace', fontSize: '9px', color: '#c9b99e', backgroundColor: '#100f16dd', padding: { x: 8, y: 6 }, lineSpacing: 3 }).setScrollFactor(0).setDepth(100);
+    this.refreshSettlementQuestText();
     this.createTouchControls();
   }
 
@@ -284,6 +291,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private updatePrompts(): void {
+    const nearbyNpc = this.settlementNpcs.find((npc) => Phaser.Math.Distance.Between(this.player.x, this.player.y, npc.x, npc.y) < 64);
+    const nearbyPickup = this.settlementPickups.find((item) => !item.collected && Phaser.Math.Distance.Between(this.player.x, this.player.y, item.x, item.y) < 58);
+    if (nearbyNpc) { this.promptText.setText('E  /  SPEAK TO ' + nearbyNpc.name); return; }
+    if (nearbyPickup) { this.promptText.setText('E  /  COLLECT ' + nearbyPickup.id.toUpperCase()); return; }
     const elderNearby = Phaser.Math.Distance.Between(
       this.player.x, this.player.y, ELDER_POSITION.x, ELDER_POSITION.y,
     ) < 62;
@@ -311,6 +322,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private interact(): void {
+    if (this.interactWithSettlement()) return;
     if (this.ashPickup?.active && Phaser.Math.Distance.Between(
       this.player.x, this.player.y, this.enemy.x, this.enemy.y,
     ) < 72) {
@@ -368,6 +380,111 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.showDialogue('ELDER MARA', 'The Hollowed is still out there. Follow the old road and do not let it corner you.');
+  }
+
+
+  private createSettlementContent(): void {
+    const residents = [
+      { id: 'fenna' as const, x: 390, y: 610, name: 'FENNA HOLT', tint: 0xd5a16f },
+      { id: 'oren' as const, x: 890, y: 690, name: 'OREN PIKE', tint: 0x8b9b83 },
+      { id: 'jory' as const, x: 1180, y: 300, name: 'JORY', tint: 0x9a86b5 },
+    ];
+    this.settlementNpcs = residents.map(({ id, x, y, name }) => ({ id, x, y, name }));
+    residents.forEach(({ x, y, name, tint }) => {
+      this.add.image(x, y, 'villager').setTint(tint).setDepth(8);
+      this.add.text(x, y + 22, name, { fontFamily: 'monospace', fontSize: '9px', color: '#e0d1bd', backgroundColor: '#17131acc', padding: { x: 3, y: 2 } }).setOrigin(0.5).setDepth(9);
+    });
+    const resources = [
+      { id: 'grain' as const, x: 330, y: 760, color: 0xc9a45b },
+      { id: 'grain' as const, x: 470, y: 790, color: 0xc9a45b },
+      { id: 'timber' as const, x: 990, y: 760, color: 0x98704f },
+      { id: 'timber' as const, x: 1120, y: 760, color: 0x98704f },
+      { id: 'stone' as const, x: 1270, y: 620, color: 0x8e8b9b },
+      { id: 'stone' as const, x: 1360, y: 690, color: 0x8e8b9b },
+      { id: 'stone' as const, x: 1280, y: 790, color: 0x8e8b9b },
+    ];
+    this.settlementPickups = resources.map(({ id, x, y, color }) => {
+      const glow = this.add.circle(0, 0, 11, color, 0.2);
+      const token = this.add.rectangle(0, 0, 12, 12, color).setStrokeStyle(1, 0xe5d5b8);
+      const label = this.add.text(0, 15, id.toUpperCase(), { fontFamily: 'monospace', fontSize: '7px', color: '#e0d1bd' }).setOrigin(0.5);
+      const sprite = this.add.container(x, y, [glow, token, label]).setDepth(7);
+      return { id, x, y, sprite, collected: false };
+    });
+    this.loadSettlementProgress();
+    this.settlementPickups.forEach((item) => {
+      const n = this.settlementPickups.filter((p) => p.id === item.id).indexOf(item);
+      const count = item.id === 'grain' ? this.settlementProgress.grainFound : item.id === 'timber' ? this.settlementProgress.timberFound : this.settlementProgress.stonesFound;
+      if (n < count) { item.collected = true; item.sprite.setVisible(false); }
+    });
+  }
+
+  private interactWithSettlement(): boolean {
+    const pickup = this.settlementPickups.find((item) => !item.collected && Phaser.Math.Distance.Between(this.player.x, this.player.y, item.x, item.y) < 58);
+    if (pickup) {
+      const accepted = pickup.id === 'grain' ? this.settlementProgress.breadAccepted : pickup.id === 'timber' ? this.settlementProgress.roofAccepted : this.settlementProgress.stonesAccepted;
+      if (!accepted) { this.showDialogue('A VILLAGE FIND', 'You notice this useful material, but nobody has asked you to gather it yet. Speak with the villagers first.'); return true; }
+      const key = pickup.id === 'grain' ? 'grainFound' : pickup.id === 'timber' ? 'timberFound' : 'stonesFound';
+      const cap = pickup.id === 'grain' ? 2 : pickup.id === 'timber' ? 2 : 3;
+      if (this.settlementProgress[key] >= cap) return true;
+      this.settlementProgress[key] += 1;
+      pickup.collected = true;
+      pickup.sprite.setVisible(false);
+      this.saveSettlementProgress();
+      this.refreshSettlementQuestText();
+      this.statusText.setText('Collected ' + pickup.id + '.');
+      return true;
+    }
+    const npc = this.settlementNpcs.find((item) => Phaser.Math.Distance.Between(this.player.x, this.player.y, item.x, item.y) < 64);
+    if (!npc) return false;
+    const p = this.settlementProgress;
+    if (npc.id === 'fenna') {
+      if (p.breadComplete) this.showDialogue('FENNA HOLT', 'The shelter has food again. I kept a little warm bread aside for you. Thank you for remembering the people who cannot travel.');
+      else if (!p.breadAccepted) { p.breadAccepted = true; this.showDialogue('FENNA HOLT', 'The mill store is nearly empty. Two sealed grain bundles were left near the southern path. Bring them to me and I can bake for the families sheltering by the well.'); }
+      else if (p.grainFound >= 2) { p.breadComplete = true; this.showDialogue('FENNA HOLT', 'You found both bundles. The ovens will be burning before dusk. The children will have something warm tonight.'); }
+      else this.showDialogue('FENNA HOLT', 'I still need two grain bundles. You have found ' + p.grainFound + '/2. Check the southern path.');
+    } else if (npc.id === 'oren') {
+      if (p.roofComplete) this.showDialogue('OREN PIKE', 'The roofs are holding. A sound beam is worth more than a chest of old coins when the rain comes.');
+      else if (!p.roofAccepted) { p.roofAccepted = true; this.showDialogue('OREN PIKE', 'Two homes near the eastern wall will not survive another storm. Bring me two lengths of timber from the lower store path.'); }
+      else if (p.timberFound >= 2) { p.roofComplete = true; this.showDialogue('OREN PIKE', 'Good timber. The eastern homes will stand through the next storm. I build so people can sleep safely.'); }
+      else this.showDialogue('OREN PIKE', 'I need two lengths of timber. You have found ' + p.timberFound + '/2. Look along the lower store path.');
+    } else {
+      if (p.stonesComplete) this.showDialogue('JORY', 'I put the stones beside my bed. Sometimes they hum when the wind stops. I think they are trying to remember something.');
+      else if (!p.stonesAccepted) { p.stonesAccepted = true; this.showDialogue('JORY', 'Three stones near the old boundary markers make a tiny sound. The grown-ups say they are ordinary rocks. Will you find them and tell me if they match?'); }
+      else if (p.stonesFound >= 3) { p.stonesComplete = true; this.showDialogue('JORY', 'They are the same! When I hold them together, I hear a voice saying “first light”. I think it is important.'); }
+      else this.showDialogue('JORY', 'I am still waiting for the stones. You have found ' + p.stonesFound + '/3. Look near the old boundary markers.');
+    }
+    this.saveSettlementProgress();
+    this.refreshSettlementQuestText();
+    return true;
+  }
+
+  private loadSettlementProgress(): void {
+    try {
+      const raw = window.localStorage.getItem('nexus-nova-ashen-hollow-sidequests');
+      if (!raw) return;
+      const v = JSON.parse(raw) as Partial<typeof this.settlementProgress>;
+      this.settlementProgress = {
+        breadAccepted: v.breadAccepted === true, grainFound: Math.max(0, Math.min(2, Number(v.grainFound) || 0)), breadComplete: v.breadComplete === true,
+        roofAccepted: v.roofAccepted === true, timberFound: Math.max(0, Math.min(2, Number(v.timberFound) || 0)), roofComplete: v.roofComplete === true,
+        stonesAccepted: v.stonesAccepted === true, stonesFound: Math.max(0, Math.min(3, Number(v.stonesFound) || 0)), stonesComplete: v.stonesComplete === true,
+      };
+    } catch { /* Continue with fresh local progress if storage is unavailable. */ }
+  }
+
+  private saveSettlementProgress(): void {
+    try { window.localStorage.setItem('nexus-nova-ashen-hollow-sidequests', JSON.stringify(this.settlementProgress)); }
+    catch { /* Side quests remain playable for this session. */ }
+  }
+
+  private refreshSettlementQuestText(): void {
+    if (!this.settlementQuestText) return;
+    const p = this.settlementProgress;
+    const lines = ['ASHEN HOLLOW  /  SIDE STORIES'];
+    if (p.breadAccepted && !p.breadComplete) lines.push('Fenna: Grain ' + p.grainFound + '/2');
+    if (p.roofAccepted && !p.roofComplete) lines.push('Oren: Timber ' + p.timberFound + '/2');
+    if (p.stonesAccepted && !p.stonesComplete) lines.push('Jory: Stones ' + p.stonesFound + '/3');
+    if (lines.length === 1) lines.push('Speak with villagers for optional quests.');
+    this.settlementQuestText.setText(lines.join('\n'));
   }
 
   private attack(): void {
