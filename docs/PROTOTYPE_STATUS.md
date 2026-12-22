@@ -117,3 +117,10 @@ The Ashen Guardian is now a gated main-story boss encounter. After rescuing Tova
 The Guardian remains dormant until preparation is complete, and attacks are rejected while the encounter is locked. The main objective and side-objective HUD show preparation progress separately from optional quests. Ember-salt and ward progress, quest stages and readiness flags are persisted in the existing Withered Wilds local story save.
 
 These two quests are mandatory main-story progression, not optional side quests. Existing optional quests from Elowen and Ilyra remain separate.
+
+
+## Ashen Guardian boss encounter expansion
+
+The Ashen Guardian now has a six-point boss health pool and a two-phase encounter. Phase I uses a radial ash pulse; after the Guardian reaches half health, Phase II can also use a sweeping ash lane. Both attacks are telegraphed for 0.9 seconds with visible warning shapes and short on-screen instructions, giving the player time to move clear. Phase II shortens the recovery interval between attacks. The boss HUD appears when the prepared player approaches the arena and displays the current phase and remaining health.
+
+Defeating the Guardian records the **First Light Sigil** in the persisted Withered Wilds story progress, removes the boss HUD and opens the Sunken Archives route. The sigil is currently a story flag/reward rather than a separately usable inventory item. Combat balance and the encounter still require browser playtesting; automated build checks do not validate real-time gameplay feel.
