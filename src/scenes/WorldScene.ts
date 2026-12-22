@@ -58,6 +58,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
+    if (!this.dialogueOpen && Phaser.Input.Keyboard.JustDown(this.keys.I)) {
+      this.toggleInventory();
+    }
     if (this.dialogueOpen || this.inventoryOpen) {
       this.player.setVelocity(0, 0);
       return;
@@ -72,9 +75,6 @@ export class WorldScene extends Phaser.Scene {
     this.updateEnemy();
     this.updatePrompts();
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.I)) {
-      this.toggleInventory();
-    }
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
       this.interact();
     }
@@ -205,6 +205,8 @@ export class WorldScene extends Phaser.Scene {
     keyboard.on('keydown-ESC', () => {
       if (this.dialogueOpen) {
         this.closeDialogue();
+      } else if (this.inventoryOpen) {
+        this.toggleInventory();
       } else {
         this.scene.start('MainMenuScene');
       }
