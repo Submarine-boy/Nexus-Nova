@@ -178,33 +178,25 @@ export class WitheredWildsScene extends Phaser.Scene {
   private updatePrompts(): void {
     const distance = (point: Phaser.Math.Vector2): number =>
       Phaser.Math.Distance.Between(this.player.x, this.player.y, point.x, point.y);
-    if (distance(EXIT) < 72) {
-      this.prompt.setText('E  /  RETURN TO ASHEN HOLLOW');
-    } else if (this.scoutMarker?.active && distance(TOVAN) < 82) {
-      this.prompt.setText('E  /  HELP THE MISSING SCOUT');
-    } else if (near(ELOWEN, 90)) {
-      this.prompt.setText(this.progress.herbQuestComplete ? 'E  /  SPEAK WITH ELOWEN' : 'E  /  SPEAK WITH ELOWEN');
-    } else if (near(BRAM, 90)) {
-      this.prompt.setText('E  /  SPEAK WITH BRAM');
-    } else if (near(ILYRA, 90)) {
-      this.prompt.setText('E  /  SPEAK WITH ILYRA');
-    } else if (uncollectedHerb >= 0 && this.progress.herbQuestAccepted) {
-      this.prompt.setText('E  /  GATHER MOONMOSS');
-    } else if (near(BELL_SPOT, 60) && this.progress.bellQuestAccepted && !this.progress.bellFound) {
-      this.prompt.setText('E  /  PICK UP THE LOST WAYBELL');
-    } else if (unlitShrine >= 0 && this.progress.shrineQuestAccepted) {
-      this.prompt.setText('E  /  LIGHT THE WAYSHRINE');
-    } else if (distance(CAIRN) < 82) {
-      this.prompt.setText('E  /  EXAMINE THE WHISPERING CAIRN');
-    } else if (distance(GUARDIAN) < 95 && !this.progress.guardianDefeated) {
-      this.prompt.setText('J  /  FACE THE ASHEN GUARDIAN');
-    } else if (this.progress.guardianDefeated && distance(new Phaser.Math.Vector2(1515, 450)) < 100) {
-      this.prompt.setText('E  /  ENTER THE SUNKEN ARCHIVES');
-    } else if (distance(new Phaser.Math.Vector2(420, 160)) < 75 && !this.progress.loreFound) {
-      this.prompt.setText('E  /  READ THE WEATHERED INSCRIPTION');
-    } else {
-      this.prompt.setText('WASD / ARROWS MOVE  •  J ATTACK  •  E INTERACT  •  ESC RETURN');
-    }
+    const near = (point: Phaser.Math.Vector2, radius = 76): boolean => distance(point) < radius;
+    const herbIndex = HERB_SPOTS.findIndex((point, index) =>
+      near(point, 58) && !this.progress.herbsFound.includes(index));
+    const shrineIndex = SHRINE_SPOTS.findIndex((point, index) =>
+      near(point, 72) && !this.progress.shrinesLit.includes(index));
+
+    if (near(EXIT, 72)) this.prompt.setText('E  /  RETURN TO ASHEN HOLLOW');
+    else if (this.scoutMarker?.active && near(TOVAN, 82)) this.prompt.setText('E  /  HELP THE MISSING SCOUT');
+    else if (near(ELOWEN, 90)) this.prompt.setText('E  /  SPEAK WITH ELOWEN');
+    else if (near(BRAM, 90)) this.prompt.setText('E  /  SPEAK WITH BRAM');
+    else if (near(ILYRA, 90)) this.prompt.setText('E  /  SPEAK WITH ILYRA');
+    else if (this.progress.herbQuestAccepted && herbIndex >= 0) this.prompt.setText('E  /  GATHER MOONMOSS');
+    else if (this.progress.bellQuestAccepted && !this.progress.bellFound && near(BELL_SPOT, 60)) this.prompt.setText('E  /  PICK UP THE LOST WAYBELL');
+    else if (this.progress.shrineQuestAccepted && shrineIndex >= 0) this.prompt.setText('E  /  LIGHT THE WAYSHRINE');
+    else if (near(CAIRN, 82)) this.prompt.setText('E  /  EXAMINE THE WHISPERING CAIRN');
+    else if (near(GUARDIAN, 95) && !this.progress.guardianDefeated) this.prompt.setText('J  /  FACE THE ASHEN GUARDIAN');
+    else if (this.progress.guardianDefeated && near(new Phaser.Math.Vector2(1515, 450), 100)) this.prompt.setText('E  /  ENTER THE SUNKEN ARCHIVES');
+    else if (!this.progress.loreFound && near(new Phaser.Math.Vector2(420, 160), 75)) this.prompt.setText('E  /  READ THE WEATHERED INSCRIPTION');
+    else this.prompt.setText('WASD / ARROWS MOVE  •  J ATTACK  •  E INTERACT  •  ESC RETURN');
   }
 
   private interact(): void {
@@ -423,6 +415,15 @@ export class WitheredWildsScene extends Phaser.Scene {
     else if (!this.progress.cairnAwakened) this.objective.setText('MAIN QUEST  /  Awaken the Whispering Cairn');
     else if (!this.progress.guardianDefeated) this.objective.setText('MAIN QUEST  /  Defeat the Ashen Guardian');
     else this.objective.setText('MAIN QUEST  /  Enter the Sunken Archives');
+
+    const active: string[] = [];
+    if (this.progress.herbQuestAccepted && !this.progress.herbQuestComplete) active.push(`Moss ${this.progress.herbsFound.length}/3`);
+    if (this.progress.bellQuestAccepted && !this.progress.bellQuestComplete) active.push(this.progress.bellFound ? 'Return bell' : 'Find bell');
+    if (this.progress.shrineQuestAccepted && !this.progress.shrineQuestComplete) active.push(`Lights ${this.progress.shrinesLit.length}/3`);
+    const completed = [this.progress.herbQuestComplete, this.progress.bellQuestComplete, this.progress.shrineQuestComplete].filter(Boolean).length;
+    this.sideObjective.setText(active.length
+      ? `SIDE QUESTS  /  ${active.join('  •  ')}`
+      : `SIDE QUESTS  /  ${completed}/3 completed — meet the Wilds folk`);
   }
 
   private loadProgress(): void {
