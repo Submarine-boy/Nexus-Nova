@@ -9,7 +9,7 @@ class MemoryStorage implements StorageAdapter {
 
 const sample = {
   player: { x: 310, y: 430, health: 5 },
-  quest: { status: 'active' as const, targetDefeated: false },
+  quest: { status: 'active' as const, targetDefeated: false, rewardClaimed: false },
   inventory: [{ itemId: 'ash_fragment', quantity: 2 }],
   equipment: [],
   progression: { level: 1, experience: 0, totalExperience: 0 },
