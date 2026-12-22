@@ -182,3 +182,71 @@ Optional arcs should add emotional and historical depth while remaining separate
 3. Add recurring character state and story flags to versioned saves.
 4. Build the Sunken Archives as the next major region.
 5. Add the Hollow Crown and final Nexus only after the earlier chapters are playable and stable.
+
+
+## Living-world NPC roster and side-quest catalogue
+
+The world should feel inhabited rather than populated only by quest markers. Each settlement and region should have residents with routines, relationships, local concerns and opinions about the spreading Hollow. Not every NPC needs a quest; ambient dialogue, rumours, arguments and changing reactions are valuable world-building.
+
+### Recurring and regional NPCs
+
+| NPC | Region | Role and personal thread |
+|---|---|---|
+| Elder Mara | Ashen Hollow | Village keeper; protects the Wanderer's past. |
+| Tovan Reed | Withered Wilds | Scout; survivor of the first forest expedition and source of field notes. |
+| Elowen | Withered Wilds | Herbalist; keeps the old waygarden alive and helps travellers. |
+| Bram | Withered Wilds | Ferryman; maintains the ford and its warning bell. |
+| Ilyra | Withered Wilds | Lantern keeper; tends the three wayshrines. |
+| Fenna Holt | Ashen Hollow | Baker; worries about dwindling supplies and feeds displaced families. |
+| Oren Pike | Ashen Hollow | Carpenter; repairs homes and knows old routes through the hills. |
+| Jory | Ashen Hollow | Curious village child; collects strange stones and hears rumours adults ignore. |
+| Sera Vey | Sunken Archives | Scholar; reconstructs the First Concord's history. |
+| Pell Ardin | Sunken Archives | Retired indexer; remembers the old archive catalogue and its missing volumes. |
+| Veyra Noll | Sunken Archives | Memory keeper; believes memories should be witnessed, not owned. |
+| Kael Orin | Hollow Crown | Former oath-keeper; must decide what responsibility means after failure. |
+| Ansel Rook | Hollow Crown | Armourer; crafts practical equipment from salvaged materials. |
+| Nima Vale | Hollow Crown | Courier; carries messages between isolated districts and knows who is still helping whom. |
+
+### Side quests by region
+
+These quests are optional. They enrich the setting, reward exploration and can affect epilogue details, but none should be required to understand or finish the central campaign.
+
+**Ashen Hollow**
+1. **Bread for the Road** — Fenna asks the Wanderer to find safe stores of grain and deliver food to a family sheltering near the old mill.
+2. **A Roof Before Rain** — Oren needs timber from a safe grove to repair two damaged homes before the next storm.
+3. **Jory's Strange Stones** — Help Jory identify three stones that hum near old boundary markers; the discoveries foreshadow the First Spark.
+
+**Withered Wilds**
+4. **A Garden Against the Gloom** — Elowen asks for three moonmoss sprigs so she can prepare a remedy for travellers.
+5. **The Sound of Home** — Find Bram's missing waybell and restore the ford's warning signal.
+6. **Three Lights on the Old Road** — Help Ilyra awaken three wayshrines and reconnect their lantern signals.
+7. **A Scout's Promise** — Tovan asks the Wanderer to locate two missing patrol members and bring back their field notes.
+8. **The Names We Keep** — Recover keepsakes and names from abandoned camps so families can remember the people who travelled before the roads became unsafe.
+
+**Sunken Archives**
+9. **The Last Index** — Help Pell reconstruct a catalogue from scattered shelf plates without removing the memories stored in the records.
+10. **A Memory Freely Given** — Assist Veyra in recording a willing witness's account; the player can preserve the account locally in the archive or let it pass.
+11. **Sera's Missing Pages** — Find three pages that challenge the official account of the First Warden. The player chooses whether Sera publishes the evidence immediately or waits until it can be corroborated.
+
+**Hollow Crown**
+12. **The Armourer's Debt** — Help Ansel recover tools left behind during the evacuation; unlocks a practical equipment upgrade.
+13. **Letters Across the Divide** — Carry messages for Nima between separated districts and discover how ordinary people have organized mutual aid.
+14. **An Oath Reconsidered** — Help Kael meet people affected by his former order and decide how to make amends.
+15. **The Quiet Shrine** — Find a forgotten shrine and learn how the old boundary keepers served communities rather than rulers.
+
+**Cross-region**
+16. **Letters from Ashen Hollow** — Carry messages between characters as the main story advances; the letters and replies change after major chapter events.
+17. **The Roadside Names** — Add the names of lost travellers to memorial stones across all regions.
+18. **A Map Made by Many Hands** — Collect route notes from NPCs to reveal safe shortcuts and optional exploration areas.
+
+### NPC and quest quality rules
+
+- Every quest-giver needs a name, a clear motivation, a distinct voice and a reason the Wanderer is the right person to ask.
+- Use at least two dialogue states for quest-givers: before acceptance and after completion; active progress dialogue should reflect actual progress.
+- Give NPCs small reactions to chapter milestones, weathered locations and the player's previous help.
+- Avoid filler fetch quests: each objective should reveal a place, relationship, local custom, historical clue or character choice.
+- Vary quest structure: investigation, delivery, exploration, restoration, escort, collection, conversation and moral choice.
+- Rewards should be meaningful but modest: equipment upgrades, safe routes, lore, keepsakes, shortcuts or epilogue variations.
+- Keep a clear distinction between main-story objectives and optional quests in the HUD and journal.
+- Persist acceptance, objective progress and completion in versioned save data. Re-entering a region must never reset a completed quest.
+- The current Chapter II prototype implements the first three Withered Wilds quests. The remaining catalogue is planned content, not yet playable.
