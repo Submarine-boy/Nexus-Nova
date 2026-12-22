@@ -35,6 +35,7 @@ interface WildsProgress {
   saltDraughtReady: boolean;
   wardsQuestStarted: boolean;
   guardianReady: boolean;
+  firstLightSigil: boolean;
 }
 
 const EMPTY_PROGRESS: WildsProgress = {
@@ -57,6 +58,7 @@ const EMPTY_PROGRESS: WildsProgress = {
   saltDraughtReady: false,
   wardsQuestStarted: false,
   guardianReady: false,
+  firstLightSigil: false,
 };
 
 export class WitheredWildsScene extends Phaser.Scene {
@@ -73,7 +75,14 @@ export class WitheredWildsScene extends Phaser.Scene {
   private progress: WildsProgress = { ...EMPTY_PROGRESS };
   private enemies: Phaser.GameObjects.Sprite[] = [];
   private guardian?: Phaser.GameObjects.Sprite;
-  private guardianHealth = 4;
+  private guardianHealth = 6;
+  private guardianPhase = 1;
+  private guardianAttackAt = 0;
+  private guardianAttackResolveAt = 0;
+  private guardianAttackMode: 'pulse' | 'lane' | null = null;
+  private guardianTelegraph?: Phaser.GameObjects.Graphics;
+  private guardianHealthFill?: Phaser.GameObjects.Rectangle;
+  private guardianHealthLabel?: Phaser.GameObjects.Text;
   private playerHealth = 5;
   private nextAttackAt = 0;
   private nextEnemyStrikeAt = 0;
@@ -125,6 +134,7 @@ export class WitheredWildsScene extends Phaser.Scene {
     }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(100);
 
     this.createEncounters();
+    this.createBossHud();
     this.createSideQuestContent();
     this.createTouchControls();
     this.refreshObjective();
@@ -152,6 +162,7 @@ export class WitheredWildsScene extends Phaser.Scene {
     }
 
     this.updateEnemies(delta);
+    this.updateGuardianEncounter(delta);
     this.updatePrompts();
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) this.interact();
@@ -184,6 +195,78 @@ export class WitheredWildsScene extends Phaser.Scene {
   }
 
   private scoutMarker?: Phaser.GameObjects.Sprite;
+
+  private createBossHud(): void {
+    const panel = this.add.rectangle(GAME_WIDTH / 2, 28, 270, 42, 0x100f16, 0.9)
+      .setStrokeStyle(1, 0x8e6264).setScrollFactor(0).setDepth(110);
+    const title = this.add.text(GAME_WIDTH / 2, 12, 'ASHEN GUARDIAN  /  PHASE I', {
+      fontFamily: 'monospace', fontSize: '9px', color: '#e2c3ad',
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(112);
+    const back = this.add.rectangle(GAME_WIDTH / 2 - 112, 42, 224, 8, 0x40343a, 1)
+      .setOrigin(0, 0.5).setScrollFactor(0).setDepth(111);
+    this.guardianHealthFill = this.add.rectangle(GAME_WIDTH / 2 - 112, 42, 224, 8, 0xb65c58, 1)
+      .setOrigin(0, 0.5).setScrollFactor(0).setDepth(112);
+    this.guardianHealthLabel = title;
+    const visible = !this.progress.guardianDefeated && this.guardianPreparationComplete();
+    panel.setVisible(visible);
+    title.setVisible(visible);
+    back.setVisible(visible);
+    this.guardianHealthFill.setVisible(visible);
+  }
+
+  private updateGuardianEncounter(_delta: number): void {
+    const boss = this.guardian;
+    if (!boss?.active || !boss.visible || !this.guardianPreparationComplete() || this.progress.guardianDefeated) return;
+    const distance = Phaser.Math.Distance.Between(this.player.x, this.player.y, boss.x, boss.y);
+    if (distance > 360) return;
+
+    const nextPhase = this.guardianHealth <= 3 ? 2 : 1;
+    if (nextPhase !== this.guardianPhase) {
+      this.guardianPhase = nextPhase;
+      this.showMessage('The Guardian’s ash-shell fractures. Its attacks quicken!');
+    }
+    this.guardianHealthFill?.setDisplaySize(224 * Math.max(0, this.guardianHealth / 6), 8);
+    this.guardianHealthLabel?.setText(`ASHEN GUARDIAN  /  PHASE ${this.guardianPhase}`);
+
+    if (!this.guardianAttackMode && this.time.now >= this.guardianAttackAt) {
+      this.guardianAttackMode = this.guardianPhase === 1 || Math.random() < 0.5 ? 'pulse' : 'lane';
+      this.guardianAttackResolveAt = this.time.now + 900;
+      this.guardianTelegraph?.destroy();
+      this.guardianTelegraph = this.add.graphics().setDepth(7);
+      if (this.guardianAttackMode === 'pulse') {
+        this.guardianTelegraph.lineStyle(4, 0xe7a16d, 0.85);
+        this.guardianTelegraph.strokeCircle(boss.x, boss.y, 112);
+        this.showMessage('The Guardian gathers ash. Move beyond the warning ring!');
+      } else {
+        this.guardianTelegraph.fillStyle(0xd77c67, 0.28);
+        this.guardianTelegraph.fillRect(1010, boss.y - 34, 390, 68);
+        this.guardianTelegraph.lineStyle(2, 0xe7a16d, 0.9);
+        this.guardianTelegraph.strokeRect(1010, boss.y - 34, 390, 68);
+        this.showMessage('The Guardian marks a burning lane. Move clear of the eastern path!');
+      }
+    }
+
+    if (this.guardianAttackMode && this.time.now >= this.guardianAttackResolveAt) {
+      const hit = this.guardianAttackMode === 'pulse'
+        ? Phaser.Math.Distance.Between(this.player.x, this.player.y, boss.x, boss.y) < 112
+        : this.player.x >= 1010 && this.player.x <= 1400 && Math.abs(this.player.y - boss.y) < 34;
+      this.guardianTelegraph?.destroy();
+      this.guardianTelegraph = undefined;
+      if (hit) {
+        this.playerHealth = Math.max(0, this.playerHealth - 1);
+        this.showMessage(`The Guardian’s attack catches you. Vitality: ${this.playerHealth}/5`);
+        if (this.playerHealth <= 0) {
+          this.playerHealth = 5;
+          this.player.setPosition(110, 450);
+          this.showMessage('You recover near the old road. The Guardian remains, and your preparations are preserved.');
+        }
+      } else {
+        this.showMessage('You evade the Guardian’s attack.');
+      }
+      this.guardianAttackMode = null;
+      this.guardianAttackAt = this.time.now + (this.guardianPhase === 2 ? 2100 : 2900);
+    }
+  }
 
   private createSideQuestContent(): void {
     const addNpc = (point: Phaser.Math.Vector2, tint: number, label: string): void => {
@@ -239,9 +322,9 @@ export class WitheredWildsScene extends Phaser.Scene {
         enemy.x += direction.x * speed * delta / 1000;
         enemy.y += direction.y * speed * delta / 1000;
       }
-      if (distance < 38 && this.time.now >= this.nextEnemyStrikeAt) {
+      if (!isGuardian && distance < 38 && this.time.now >= this.nextEnemyStrikeAt) {
         this.nextEnemyStrikeAt = this.time.now + 1150;
-        const incomingDamage = isGuardian && this.progress.saltDraughtReady ? 1 : isGuardian ? 2 : 1;
+        const incomingDamage = 1;
         this.playerHealth = Math.max(0, this.playerHealth - incomingDamage);
         this.showMessage(isGuardian && this.progress.saltDraughtReady
           ? `The protective draught softens the Guardian's ash. Vitality: ${this.playerHealth}/5`
@@ -488,11 +571,18 @@ export class WitheredWildsScene extends Phaser.Scene {
       if (this.guardianHealth <= 0) {
         target.setVisible(false);
         this.progress.guardianDefeated = true;
+        this.progress.firstLightSigil = true;
+        this.guardianTelegraph?.destroy();
+        this.guardianHealthFill?.setVisible(false);
+        this.guardianHealthLabel?.setVisible(false);
         this.saveProgress();
         this.refreshObjective();
-        this.showDialogue('THE ASHEN GUARDIAN', 'The guardian falls. Beneath its armour is no body, only a fading memory: “The first light was buried below. The Warden sealed the way.” The stone arch to the east begins to open.');
+        this.showDialogue('THE ASHEN GUARDIAN', 'The guardian falls. Beneath its armour is no body, only a fading memory: “The first light was buried below. The Warden sealed the way.” A First Light Sigil remains in the ash. The stone arch to the east begins to open.');
       } else {
-        this.showMessage(`The Ashen Guardian staggers. ${this.guardianHealth} strength remains.`);
+        this.guardianHealthFill?.setDisplaySize(224 * (this.guardianHealth / 6), 8);
+        this.showMessage(this.guardianHealth === 3
+          ? 'PHASE II — The Guardian’s shell breaks. Watch for the sweeping ash lane.'
+          : `The Ashen Guardian staggers. ${this.guardianHealth} strength remains.`);
       }
       return;
     }
@@ -644,7 +734,9 @@ export class WitheredWildsScene extends Phaser.Scene {
       this.objective.setText(`MAIN QUEST  /  Prepare for the Guardian  •  ${saltReady}  •  ${wardReady}`);
     }
     else if (!this.progress.guardianDefeated) this.objective.setText('MAIN QUEST  /  Defeat the Ashen Guardian');
-    else this.objective.setText('MAIN QUEST  /  Enter the Sunken Archives');
+    else this.objective.setText(this.progress.firstLightSigil
+      ? 'MAIN QUEST  /  Enter the Sunken Archives  •  First Light Sigil secured'
+      : 'MAIN QUEST  /  Enter the Sunken Archives');
 
     const active: string[] = [];
     if (this.progress.guardianPrepStarted && !this.progress.guardianReady) {
@@ -688,6 +780,7 @@ export class WitheredWildsScene extends Phaser.Scene {
           saltDraughtReady: value.saltDraughtReady === true,
           wardsQuestStarted: value.wardsQuestStarted === true,
           guardianReady: value.guardianReady === true,
+          firstLightSigil: value.firstLightSigil === true,
         };
 
       }
