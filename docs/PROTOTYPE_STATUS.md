@@ -77,3 +77,18 @@ The Withered Wilds now has a larger playable chapter slice:
 - Mobile controls include movement, attack and interaction.
 
 The Sunken Archives entrance currently presents a story transition message; Chapter III is not yet playable. Chapter II uses temporary prototype graphics and still needs browser playtesting and balance work.
+
+
+## NPC and side-quest milestone
+
+The Withered Wilds now includes three additional named quest-givers:
+
+- **Elowen, the Herbalist** — “A Garden Against the Gloom”: gather three moonmoss sprigs and return to her.
+- **Bram, the Ferryman** — “The Sound of Home”: find the lost waybell and return it.
+- **Ilyra, the Lantern Keeper** — “Three Lights on the Old Road”: awaken three wayshrines and report back.
+
+The three side quests have separate acceptance, objective and completion states saved in the Withered Wilds local story data. The HUD keeps the main objective separate from active side-quest progress. Tovan Reed remains the Chapter II main-story NPC.
+
+The narrative bible now contains an 18-quest catalogue and a wider regional NPC roster spanning Ashen Hollow, the Withered Wilds, the Sunken Archives and the Hollow Crown. Only the three Withered Wilds quests listed above are implemented in this milestone; the other quests and characters remain planned content.
+
+**Current limitations:** NPCs use temporary villager sprites; side-quest rewards are currently narrative acknowledgements rather than integrated inventory items. Browser playtesting and CI validation are still required.
