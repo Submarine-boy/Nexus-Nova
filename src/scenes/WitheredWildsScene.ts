@@ -81,7 +81,10 @@ export class WitheredWildsScene extends Phaser.Scene {
   private guardianAttackResolveAt = 0;
   private guardianAttackMode: 'pulse' | 'lane' | null = null;
   private guardianTelegraph?: Phaser.GameObjects.Graphics;
+  private guardianHudPanel?: Phaser.GameObjects.Rectangle;
+  private guardianHealthBack?: Phaser.GameObjects.Rectangle;
   private guardianHealthFill?: Phaser.GameObjects.Rectangle;
+  private guardianTelegraphY = 0;
   private guardianHealthLabel?: Phaser.GameObjects.Text;
   private playerHealth = 5;
   private nextAttackAt = 0;
@@ -197,20 +200,20 @@ export class WitheredWildsScene extends Phaser.Scene {
   private scoutMarker?: Phaser.GameObjects.Sprite;
 
   private createBossHud(): void {
-    const panel = this.add.rectangle(GAME_WIDTH / 2, 28, 270, 42, 0x100f16, 0.9)
+    this.guardianHudPanel = this.add.rectangle(GAME_WIDTH / 2, 28, 270, 42, 0x100f16, 0.9)
       .setStrokeStyle(1, 0x8e6264).setScrollFactor(0).setDepth(110);
     const title = this.add.text(GAME_WIDTH / 2, 12, 'ASHEN GUARDIAN  /  PHASE I', {
       fontFamily: 'monospace', fontSize: '9px', color: '#e2c3ad',
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(112);
-    const back = this.add.rectangle(GAME_WIDTH / 2 - 112, 42, 224, 8, 0x40343a, 1)
+    this.guardianHealthBack = this.add.rectangle(GAME_WIDTH / 2 - 112, 42, 224, 8, 0x40343a, 1)
       .setOrigin(0, 0.5).setScrollFactor(0).setDepth(111);
     this.guardianHealthFill = this.add.rectangle(GAME_WIDTH / 2 - 112, 42, 224, 8, 0xb65c58, 1)
       .setOrigin(0, 0.5).setScrollFactor(0).setDepth(112);
     this.guardianHealthLabel = title;
     const visible = !this.progress.guardianDefeated && this.guardianPreparationComplete();
-    panel.setVisible(visible);
+    this.guardianHudPanel.setVisible(visible);
     title.setVisible(visible);
-    back.setVisible(visible);
+    this.guardianHealthBack.setVisible(visible);
     this.guardianHealthFill.setVisible(visible);
   }
 
@@ -219,6 +222,10 @@ export class WitheredWildsScene extends Phaser.Scene {
     if (!boss?.active || !boss.visible || !this.guardianPreparationComplete() || this.progress.guardianDefeated) return;
     const distance = Phaser.Math.Distance.Between(this.player.x, this.player.y, boss.x, boss.y);
     if (distance > 360) return;
+    this.guardianHudPanel?.setVisible(true);
+    this.guardianHealthBack?.setVisible(true);
+    this.guardianHealthFill?.setVisible(true);
+    this.guardianHealthLabel?.setVisible(true);
 
     const nextPhase = this.guardianHealth <= 3 ? 2 : 1;
     if (nextPhase !== this.guardianPhase) {
@@ -231,6 +238,7 @@ export class WitheredWildsScene extends Phaser.Scene {
     if (!this.guardianAttackMode && this.time.now >= this.guardianAttackAt) {
       this.guardianAttackMode = this.guardianPhase === 1 || Math.random() < 0.5 ? 'pulse' : 'lane';
       this.guardianAttackResolveAt = this.time.now + 900;
+      this.guardianTelegraphY = boss.y;
       this.guardianTelegraph?.destroy();
       this.guardianTelegraph = this.add.graphics().setDepth(7);
       if (this.guardianAttackMode === 'pulse') {
@@ -239,9 +247,9 @@ export class WitheredWildsScene extends Phaser.Scene {
         this.showMessage('The Guardian gathers ash. Move beyond the warning ring!');
       } else {
         this.guardianTelegraph.fillStyle(0xd77c67, 0.28);
-        this.guardianTelegraph.fillRect(1010, boss.y - 34, 390, 68);
+        this.guardianTelegraph.fillRect(1010, this.guardianTelegraphY - 34, 390, 68);
         this.guardianTelegraph.lineStyle(2, 0xe7a16d, 0.9);
-        this.guardianTelegraph.strokeRect(1010, boss.y - 34, 390, 68);
+        this.guardianTelegraph.strokeRect(1010, this.guardianTelegraphY - 34, 390, 68);
         this.showMessage('The Guardian marks a burning lane. Move clear of the eastern path!');
       }
     }
@@ -249,7 +257,7 @@ export class WitheredWildsScene extends Phaser.Scene {
     if (this.guardianAttackMode && this.time.now >= this.guardianAttackResolveAt) {
       const hit = this.guardianAttackMode === 'pulse'
         ? Phaser.Math.Distance.Between(this.player.x, this.player.y, boss.x, boss.y) < 112
-        : this.player.x >= 1010 && this.player.x <= 1400 && Math.abs(this.player.y - boss.y) < 34;
+        : this.player.x >= 1010 && this.player.x <= 1400 && Math.abs(this.player.y - this.guardianTelegraphY) < 34;
       this.guardianTelegraph?.destroy();
       this.guardianTelegraph = undefined;
       if (hit) {
